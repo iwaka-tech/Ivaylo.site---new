@@ -4,6 +4,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Plus, Trash2, LogOut, Key, FileText, Image as ImageIcon, Music, Video, CheckCircle, Edit3, X, Users, AlertTriangle, MessageSquare, Loader2, Smile } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+
+// Some Quill plugins expect a global Quill (kept from main.tsx, now only loaded for admin)
+if (typeof window !== 'undefined') (window as any).Quill = Quill;
 import { useGameStore } from '../store/useGameStore';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 

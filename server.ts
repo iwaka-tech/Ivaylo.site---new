@@ -545,6 +545,16 @@ async function startServer() {
     }
   });
 
+  app.get('/api/articles/:id', async (req, res) => {
+    try {
+      const r = await db.execute({ sql: 'SELECT * FROM articles WHERE id = ?', args: [req.params.id] });
+      if (r.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+      res.json(r.rows[0]);
+    } catch (e) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
   app.get('/api/articles/:id/comments', async (req, res) => {
     const authorToken = req.cookies.commenter_token;
     const isAdmin = await isAdminRequest(req);
