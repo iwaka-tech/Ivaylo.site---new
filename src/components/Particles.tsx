@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { useGameStore, Vector3 } from '../store/useGameStore';
 import { computeCurl } from '../utils/curlNoise';
 
-const MAX_PARTICLES = 25000;
+// Fewer particles on small screens — this runs every frame on the CPU
+const MAX_PARTICLES = typeof window !== 'undefined' && window.innerWidth < 768 ? 7000 : 14000;
 const PARTICLE_LIFETIME = 3.0; // seconds
 
 interface Particle {

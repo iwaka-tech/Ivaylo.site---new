@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
@@ -41,6 +41,12 @@ function SceneInteraction({ mousePosRef }: { mousePosRef: React.MutableRefObject
 
     const handlePointerDown = (e: PointerEvent) => {
       window.focus(); // Ensure window has focus for keyboard events
+      // Ignore clicks on links, buttons and form fields
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a, button, input, textarea, select, label, [data-no-force]')) return;
+      // Only react while the canvas is on screen
+      const rect = gl.domElement.getBoundingClientRect();
+      if (e.clientY < rect.top || e.clientY > rect.bottom) return;
       // Only trigger on left click or touch
       if (e.button === 0 || e.pointerType === 'touch') {
         const pos = updateMousePos(e.clientX, e.clientY);
@@ -94,11 +100,21 @@ function RotatingStars() {
 
 export function CosmicCanvas() {
   const mousePosRef = useRef<THREE.Vector3 | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+
+  // Pause rendering when the hero is scrolled out of view
+  useEffect(() => {
+    if (!wrapRef.current) return;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    io.observe(wrapRef.current);
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <div className="w-full h-full absolute inset-0 bg-black">
-      <Canvas camera={{ position: [0, 0, 20], fov: 60 }}>
-        <color attach="background" args={['#050510']} />
+    <div ref={wrapRef} className="w-full h-full absolute inset-0">
+      <Canvas camera={{ position: [0, 0, 20], fov: 60 }} frameloop={visible ? 'always' : 'never'} dpr={[1, 1.75]}>
+        <color attach="background" args={['#07080F']} />
         
         <ambientLight intensity={0.2} />
         

@@ -1,118 +1,175 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { CosmicCanvas } from '../components/CosmicCanvas';
-import { MousePointer2, Zap, ChevronDown, Instagram, Facebook, MessageSquare } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { ArrowRight, ArrowUpRight, MessageSquare, Instagram, Facebook, MousePointer2 } from 'lucide-react';
+import { Article, fetchArticles } from '../lib/articles';
+import { ArticleCard } from '../components/ArticleCard';
+import { DISCORD_URL } from '../components/Navbar';
+import { Footer } from '../components/Footer';
+
+// The 3D scene is heavy (three.js) — load it after the page content.
+const CosmicCanvas = lazy(() => import('../components/CosmicCanvas').then((m) => ({ default: m.CosmicCanvas })));
+
+const contacts = [
+  { name: 'Discord', desc: 'Чат, игри, тракийска тематика и ботът Асарий', url: DISCORD_URL, icon: MessageSquare },
+  { name: 'Instagram · @phamtombyte', desc: 'Пиши ми — връщам последване', url: 'https://www.instagram.com/phamtombyte', icon: Instagram },
+  { name: 'Facebook', desc: 'Коментари под статии и предложения за нови', url: 'https://www.facebook.com/profile.php?id=61575640421413&locale=bg_BG', icon: Facebook },
+];
+
+function SectionHead({ eyebrow, title, link }: { eyebrow: string; title: string; link?: { to: string; label: string } }) {
+  return (
+    <div className="flex items-end justify-between gap-6 mb-8 md:mb-10">
+      <div className="flex flex-col gap-3">
+        <span className="eyebrow">{eyebrow}</span>
+        <h2 className="font-display font-semibold text-3xl md:text-[40px] leading-[1.1] tracking-tight">{title}</h2>
+      </div>
+      {link && (
+        <Link to={link.to} className="hidden sm:inline-flex shrink-0 items-center gap-2 text-cyan font-medium hover:text-ink transition-colors">
+          {link.label} <ArrowRight size={16} />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export const Home = () => {
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [latest, setLatest] = useState<Article[] | null>(null);
+  const [useful, setUseful] = useState<Article[] | null>(null);
+  const [showCanvas, setShowCanvas] = useState(false);
+  const location = useLocation();
 
-  const contacts = [
-    {
-      id: 'discord',
-      name: 'Discord',
-      url: 'https://discord.gg/YGAWzngc',
-      icon: MessageSquare,
-      desc: 'Забавен и иновативен дискорд сървър с чат, игри, тракийска тематика и бота Асарий',
-      expandable: true
-    },
-    {
-      id: 'instagram',
-      name: 'Instagram: Phamtobyte',
-      url: 'https://www.instagram.com/phamtombyte',
-      icon: Instagram,
-      desc: 'Кифлея си там, качвам и връщам последване, ако пратите скрийншот на сайта или ми пишете',
-      expandable: true
-    },
-    {
-      id: 'facebook',
-      name: 'Facebook',
-      url: 'https://www.facebook.com/profile.php?id=61575640421413&locale=bg_BG',
-      icon: Facebook,
-      desc: 'За който иска да види статия, да я коментира или дори да качи',
-      expandable: false
+  useEffect(() => {
+    fetchArticles('blog').then((a) => setLatest(a.slice(0, 3))).catch(() => setLatest([]));
+    fetchArticles('useful').then((a) => setUseful(a.slice(0, 4))).catch(() => setUseful([]));
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      const t = setTimeout(() => setShowCanvas(true), 150);
+      return () => clearTimeout(t);
     }
-  ];
+  }, []);
+
+  useEffect(() => {
+    if (location.hash) {
+      const el = document.querySelector(location.hash);
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 50);
+    }
+  }, [location.hash]);
 
   return (
-    <div className="relative w-full min-h-screen overflow-x-hidden bg-black flex flex-col">
-      <CosmicCanvas />
-      
-      <div className="relative z-10 flex-grow flex flex-col items-center justify-center text-center px-6 pt-28 pb-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="max-w-3xl w-full"
-        >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter mb-8 md:mb-12 text-white leading-tight">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">
+    <div className="bg-night">
+      {/* HERO */}
+      <section className="relative min-h-[92svh] flex items-center overflow-hidden">
+        <div className="absolute inset-0" aria-hidden>
+          <div className="absolute inset-0 bg-[radial-gradient(60%_70%_at_75%_40%,rgba(79,209,232,0.16),rgba(139,124,246,0.08)_45%,transparent_75%)]" />
+          {showCanvas && (
+            <Suspense fallback={null}>
+              <CosmicCanvas />
+            </Suspense>
+          )}
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-night pointer-events-none" />
+        </div>
+
+        <div className="relative mx-auto max-w-7xl w-full px-5 md:px-10 pt-28 pb-20 pointer-events-none">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="max-w-3xl flex flex-col gap-6 md:gap-7"
+          >
+            <span className="eyebrow">Личен сайт · Блог · Общност</span>
+            <h1 className="font-display font-semibold text-[40px] sm:text-6xl lg:text-[64px] leading-[1.06] tracking-[-0.03em]">
               Мястото, където идеите намират дом
-            </span>
-          </h2>
+            </h1>
+            <p className="text-muted text-lg md:text-[19px] leading-relaxed max-w-xl">
+              Аз съм Ивайло. Пиша за технологии, преживявания и неща, които си струва да се споделят — и събирам хора в
+              Discord около тях.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 pt-1 pointer-events-auto">
+              <Link to="/blog" className="inline-flex items-center justify-center gap-2.5 rounded-full bg-cyan text-night font-medium px-6 py-3.5 hover:brightness-110 transition">
+                Към блога <ArrowRight size={16} />
+              </Link>
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2.5 rounded-full border border-line font-medium px-6 py-3.5 hover:border-white/25 transition-colors">
+                Влез в Discord <ArrowRight size={16} />
+              </a>
+            </div>
+          </motion.div>
+        </div>
 
-          {/* Contacts Section */}
-          <div className="pointer-events-auto flex flex-col gap-3 md:gap-4 w-full max-w-md mx-auto">
-            <h3 className="text-[10px] md:text-xs font-medium text-gray-500 uppercase tracking-widest mb-1">Контакти</h3>
-            {contacts.map((contact) => (
-              <div key={contact.id} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden transition-all hover:border-white/20">
-                <div className="flex items-center justify-between p-4">
-                  <a 
-                    href={contact.url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 text-white hover:text-cyan-400 transition-colors"
-                  >
-                    <contact.icon size={20} className="text-cyan-400" />
-                    <span className="font-medium">{contact.name}</span>
-                  </a>
-                  
-                  {contact.expandable ? (
-                    <button 
-                      onClick={() => setExpanded(expanded === contact.id ? null : contact.id)}
-                      className={`p-1 text-gray-500 hover:text-white transition-all ${expanded === contact.id ? 'rotate-180' : ''}`}
-                    >
-                      <ChevronDown size={20} />
-                    </button>
-                  ) : (
-                    <span className="text-[10px] text-gray-500 max-w-[150px] text-right leading-tight">
-                      {contact.desc}
-                    </span>
-                  )}
-                </div>
-                
-                <AnimatePresence>
-                  {expanded === contact.id && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="px-4 pb-4 overflow-hidden"
-                    >
-                      <p className="text-sm text-gray-400 text-left border-t border-white/5 pt-3">
-                        {contact.desc}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ))}
+        <div className="hidden md:flex absolute bottom-6 left-10 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-faint pointer-events-none">
+          <MousePointer2 size={12} /> Движи мишката · клик привлича частиците
+        </div>
+      </section>
+
+      {/* LATEST */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-16 md:py-20">
+        <SectionHead eyebrow="01 — Блог" title="Последни статии" link={{ to: '/blog', label: 'Всички статии' }} />
+        {latest === null ? (
+          <div className="grid md:grid-cols-3 gap-5">
+            {[0, 1, 2].map((i) => <div key={i} className="card h-80 animate-pulse" />)}
           </div>
-        </motion.div>
-      </div>
+        ) : latest.length === 0 ? (
+          <p className="text-muted">Скоро тук ще има статии.</p>
+        ) : (
+          <div className="grid md:grid-cols-3 gap-5">
+            {latest.map((a) => <ArticleCard key={a.id} article={a} />)}
+          </div>
+        )}
+        <Link to="/blog" className="sm:hidden mt-6 inline-flex items-center gap-2 text-cyan font-medium">
+          Всички статии <ArrowRight size={16} />
+        </Link>
+      </section>
 
-      {/* Interaction Hints - Moved to bottom left and shrunken */}
-      <div className="fixed bottom-4 md:bottom-6 left-4 md:left-6 z-20 flex flex-col gap-1.5 md:gap-2 pointer-events-none opacity-40 hover:opacity-100 transition-opacity">
-        <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase tracking-[0.2em] text-gray-500">
-          <MousePointer2 size={10} className="md:w-3 md:h-3" />
-          <span className="hidden sm:inline">Движете мишката за ефекти</span>
-          <span className="sm:hidden">Движете за ефекти</span>
+      {/* USEFUL + CONTACTS */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 pb-24 grid lg:grid-cols-2 gap-5">
+        <div className="card rounded-3xl p-7 md:p-9 flex flex-col gap-5 min-w-0">
+          <span className="eyebrow">02 — Полезно</span>
+          <h2 className="font-display font-medium text-2xl tracking-tight">Инструменти и ресурси</h2>
+          <ul className="flex flex-col">
+            {(useful ?? []).map((a) => (
+              <li key={a.id}>
+                <Link to={`/article/${a.id}`} className="group flex items-center justify-between gap-4 py-4 border-t border-line">
+                  <span className="flex flex-col gap-1">
+                    <span className="font-semibold text-lg group-hover:text-cyan transition-colors">{a.title}</span>
+                    <span className="text-muted">{a.tag || 'Други'}</span>
+                  </span>
+                  <ArrowUpRight size={18} className="text-muted shrink-0 group-hover:text-cyan transition-colors" />
+                </Link>
+              </li>
+            ))}
+            {useful !== null && useful.length === 0 && (
+              <li className="py-4 border-t border-line text-muted">Подбирам ресурси — скоро.</li>
+            )}
+          </ul>
+          <Link to="/useful" className="mt-auto inline-flex items-center gap-2 text-cyan font-medium">
+            Виж всички <ArrowRight size={16} />
+          </Link>
         </div>
-        <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase tracking-[0.2em] text-gray-500">
-          <Zap size={10} className="md:w-3 md:h-3" />
-          <span className="hidden sm:inline">Кликнете за привличане</span>
-          <span className="sm:hidden">Кликнете за привличане</span>
+
+        <div id="contacts" className="min-w-0 scroll-mt-24 rounded-3xl border border-line p-7 md:p-9 flex flex-col gap-4 bg-[linear-gradient(150deg,#1F1C38_0%,#0F111C_100%)]">
+          <span className="eyebrow">03 — Контакти</span>
+          <h2 className="font-display font-medium text-2xl tracking-tight mb-1">Къде да ме намериш</h2>
+          {contacts.map(({ name, desc, url, icon: Icon }) => (
+            <a
+              key={name}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center gap-4 rounded-2xl bg-surface border border-line px-5 py-4 hover:border-white/20 transition-colors"
+            >
+              <span className="size-11 shrink-0 rounded-xl bg-raised flex items-center justify-center">
+                <Icon size={20} className="text-cyan" />
+              </span>
+              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                <span className="font-semibold text-lg">{name}</span>
+                <span className="text-muted truncate">{desc}</span>
+              </span>
+              <ArrowRight size={18} className="text-muted group-hover:text-ink group-hover:translate-x-0.5 transition" />
+            </a>
+          ))}
         </div>
-      </div>
+      </section>
+
+      <Footer />
     </div>
   );
 };
