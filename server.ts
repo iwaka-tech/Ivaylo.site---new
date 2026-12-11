@@ -13,6 +13,7 @@ import fs from 'fs';
 import { createClient } from '@libsql/client';
 import multer from 'multer';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import bcrypt from 'bcryptjs';
 import { v2 as cloudinary } from 'cloudinary';
 import streamifier from 'streamifier';
@@ -244,6 +245,7 @@ async function startServer() {
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(compression());
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use((req, res, next) => {
@@ -709,6 +711,31 @@ async function startServer() {
     }
   });
 
+  // SEO: robots.txt and a sitemap generated from the articles table
+  const SITE_URL = process.env.SITE_URL || 'https://ivaylo.site';
+  app.get('/robots.txt', (req, res) => {
+    res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /login\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  });
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const r = await db.execute('SELECT id, created_at FROM articles ORDER BY created_at DESC');
+      const urls = [
+        `<url><loc>${SITE_URL}/</loc></url>`,
+        `<url><loc>${SITE_URL}/blog</loc></url>`,
+        `<url><loc>${SITE_URL}/useful</loc></url>`,
+        ...r.rows.map((a: any) => {
+          const d = new Date(String(a.created_at).replace(' ', 'T') + 'Z');
+          const lastmod = isNaN(d.getTime()) ? '' : `<lastmod>${d.toISOString().slice(0, 10)}</lastmod>`;
+          return `<url><loc>${SITE_URL}/article/${encodeURIComponent(a.id)}</loc>${lastmod}</url>`;
+        }),
+      ];
+      res.type('application/xml').set('Cache-Control', 'public, max-age=3600')
+        .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
+    } catch {
+      res.status(500).end();
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -717,9 +744,12 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    // Hashed build assets never change -> cache for a year; HTML is always revalidated
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { immutable: true, maxAge: '1y' }));
+    app.use(express.static(distPath, { maxAge: '1h', index: false }));
     
     app.get('*', (req, res) => {
+      res.set('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
