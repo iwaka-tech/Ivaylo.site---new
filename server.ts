@@ -16,6 +16,7 @@ import cookieParser from 'cookie-parser';
 import bcrypt from 'bcryptjs';
 import { v2 as cloudinary } from 'cloudinary';
 import streamifier from 'streamifier';
+import crypto from 'crypto';
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -152,16 +153,77 @@ async function initDb() {
     await db.execute('ALTER TABLE comments ADD COLUMN author_token TEXT');
   }
 
-  const initialUser = 'Iwog1322.';
-  const initialPass = 'ivopower00';
-  const hashedPass = bcrypt.hashSync(initialPass, 10);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      expires_at INTEGER NOT NULL
+    )
+  `);
 
   const existingUser = await db.execute({ sql: 'SELECT * FROM settings WHERE key = ?', args: ['admin_user'] });
   if (existingUser.rows.length === 0) {
+    // First run only: credentials come from env, never from source code.
+    const initialUser = process.env.ADMIN_USER || 'admin';
+    const generated = !process.env.ADMIN_PASSWORD;
+    const initialPass = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
+    const hashedPass = bcrypt.hashSync(initialPass, 10);
+    if (generated) {
+      console.log(`[setup] Създаден е админ "${initialUser}" с временна парола: ${initialPass} — смени я от админ панела.`);
+    }
     await db.execute({ sql: 'INSERT INTO settings (key, value) VALUES (?, ?)', args: ['admin_user', initialUser] });
     await db.execute({ sql: 'INSERT INTO settings (key, value) VALUES (?, ?)', args: ['admin_pass', hashedPass] });
   }
 }
+
+// ---- Security helpers ----
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const isProd = process.env.NODE_ENV === 'production';
+const cookieOpts = (maxAge: number) => ({ httpOnly: true, maxAge, sameSite: 'lax' as const, secure: isProd });
+
+async function createSession(): Promise<string> {
+  const token = crypto.randomBytes(32).toString('hex');
+  await db.execute({ sql: 'INSERT INTO sessions (token, expires_at) VALUES (?, ?)', args: [token, Date.now() + SESSION_TTL_MS] });
+  await db.execute({ sql: 'DELETE FROM sessions WHERE expires_at < ?', args: [Date.now()] });
+  return token;
+}
+
+async function isAdminRequest(req: express.Request): Promise<boolean> {
+  const token = req.cookies?.admin_token;
+  if (typeof token !== 'string' || token.length !== 64) return false;
+  try {
+    const r = await db.execute({ sql: 'SELECT expires_at FROM sessions WHERE token = ?', args: [token] });
+    return r.rows.length > 0 && Number(r.rows[0].expires_at) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+// Simple in-memory fixed-window rate limiter (per IP + bucket)
+const rateBuckets = new Map<string, { count: number; reset: number }>();
+const rateLimit = (name: string, max: number, windowMs: number) =>
+  (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const key = `${name}:${req.ip}`;
+    const now = Date.now();
+    const b = rateBuckets.get(key);
+    if (!b || b.reset < now) {
+      rateBuckets.set(key, { count: 1, reset: now + windowMs });
+      return next();
+    }
+    if (++b.count > max) {
+      res.setHeader('Retry-After', Math.ceil((b.reset - now) / 1000));
+      return res.status(429).json({ error: 'Твърде много заявки. Опитай пак след малко.' });
+    }
+    next();
+  };
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, b] of rateBuckets) if (b.reset < now) rateBuckets.delete(k);
+}, 60_000).unref();
+
+const isFiniteVec = (v: any): v is Vector3 =>
+  v && typeof v === 'object' && [v.x, v.y, v.z].every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e4);
+
+const stripToken = ({ author_token, ...rest }: any) => rest;
 
 // Helper to upload buffer to Cloudinary
 const uploadToCloudinary = (buffer: Buffer, resourceType: 'image' | 'video' | 'raw' | 'auto' = 'auto'): Promise<any> => {
@@ -180,11 +242,19 @@ const uploadToCloudinary = (buffer: Buffer, resourceType: 'image' | 'video' | 'r
 async function startServer() {
   await initDb();
 
-  app.use(express.json());
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  });
   
   // WebSocket Server
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({ server, maxPayload: 4 * 1024 });
 
   wss.on('connection', (ws) => {
     const id = uuidv4();
@@ -213,25 +283,37 @@ async function startServer() {
       player
     }, id);
 
+    let lastForceAt = 0;
+    ws.on('error', (err) => console.error('WebSocket error', err.message));
     ws.on('message', (message) => {
       try {
         const data = JSON.parse(message.toString());
-        
+        if (!data || typeof data !== 'object') return;
+
         if (data.type === 'cursor') {
+          if (!isFiniteVec(data.position)) return;
           const p = players.get(id);
           if (p) {
-            p.position = data.position;
+            p.position = { x: data.position.x, y: data.position.y, z: data.position.z };
             p.lastUpdate = Date.now();
           }
         } else if (data.type === 'add_force') {
+          const now = Date.now();
+          if (now - lastForceAt < 300) return; // throttle clicks
+          if (!isFiniteVec(data.position)) return;
+          if (data.forceType !== 'attractor' && data.forceType !== 'repulsor') return;
+          let owned = 0;
+          for (const f of forceFields.values()) if (f.ownerId === id) owned++;
+          if (owned >= 10) return;
+          lastForceAt = now;
           const forceId = uuidv4();
           const force: ForceField = {
             id: forceId,
-            position: data.position,
+            position: { x: data.position.x, y: data.position.y, z: data.position.z },
             type: data.forceType,
             ownerId: id,
-            createdAt: Date.now(),
-            color: data.color
+            createdAt: now,
+            color: color
           };
           forceFields.set(forceId, force);
           
@@ -281,9 +363,8 @@ async function startServer() {
     broadcast(updateData);
   }, 50);
 
-  const authMiddleware = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const token = req.cookies.admin_token;
-    if (token === 'ivaylo_admin_session') {
+  const authMiddleware = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (await isAdminRequest(req)) {
       next();
     } else {
       res.status(401).json({ error: 'Unauthorized' });
@@ -294,7 +375,7 @@ async function startServer() {
     res.json({ status: 'ok', players: players.size });
   });
 
-  app.post('/api/login', async (req, res) => {
+  app.post('/api/login', rateLimit('login', 5, 15 * 60 * 1000), async (req, res) => {
     const { username, password } = req.body;
     try {
       const adminUserRes = await db.execute({ sql: 'SELECT value FROM settings WHERE key = ?', args: ['admin_user'] });
@@ -307,15 +388,14 @@ async function startServer() {
       const adminUser = adminUserRes.rows[0].value as string;
       const adminPass = adminPassRes.rows[0].value as string;
 
-      const isMatch = bcrypt.compareSync(password, adminPass);
+      if (typeof username !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ error: 'Invalid credentials' });
+      }
+      const isMatch = await bcrypt.compare(password, adminPass);
 
       if (username === adminUser && isMatch) {
-        res.cookie('admin_token', 'ivaylo_admin_session', { 
-          httpOnly: true, 
-          maxAge: 86400000,
-          sameSite: 'none',
-          secure: true
-        });
+        const token = await createSession();
+        res.cookie('admin_token', token, cookieOpts(SESSION_TTL_MS));
         res.json({ success: true });
       } else {
         res.status(401).json({ error: 'Invalid credentials' });
@@ -326,15 +406,17 @@ async function startServer() {
     }
   });
 
-  app.post('/api/logout', (req, res) => {
+  app.post('/api/logout', async (req, res) => {
+    const token = req.cookies.admin_token;
+    if (typeof token === 'string') {
+      await db.execute({ sql: 'DELETE FROM sessions WHERE token = ?', args: [token] }).catch(() => {});
+    }
     res.clearCookie('admin_token');
     res.json({ success: true });
   });
 
-  app.get('/api/check-auth', (req, res) => {
-    const token = req.cookies.admin_token;
-    const authenticated = token === 'ivaylo_admin_session';
-    res.json({ authenticated });
+  app.get('/api/check-auth', async (req, res) => {
+    res.json({ authenticated: await isAdminRequest(req) });
   });
 
   app.get('/api/articles', async (req, res) => {
@@ -447,9 +529,14 @@ async function startServer() {
 
   app.post('/api/change-password', authMiddleware, async (req, res) => {
     const { newPassword } = req.body;
-    const hashed = bcrypt.hashSync(newPassword, 10);
+    if (typeof newPassword !== 'string' || newPassword.length < 10) {
+      return res.status(400).json({ error: 'Паролата трябва да е поне 10 знака.' });
+    }
+    const hashed = await bcrypt.hash(newPassword, 10);
     try {
       await db.execute({ sql: 'UPDATE settings SET value = ? WHERE key = ?', args: [hashed, 'admin_pass'] });
+      // Log out every other session after a password change
+      await db.execute({ sql: 'DELETE FROM sessions WHERE token != ?', args: [req.cookies.admin_token] });
       res.json({ success: true });
     } catch (e) {
       res.status(500).json({ error: 'Database error' });
@@ -458,8 +545,7 @@ async function startServer() {
 
   app.get('/api/articles/:id/comments', async (req, res) => {
     const authorToken = req.cookies.commenter_token;
-    const adminToken = req.cookies.admin_token;
-    const isAdmin = adminToken === 'ivaylo_admin_session';
+    const isAdmin = await isAdminRequest(req);
 
     try {
       const comments = await db.execute({ sql: 'SELECT * FROM comments WHERE article_id = ? ORDER BY created_at ASC', args: [req.params.id] });
@@ -473,7 +559,7 @@ async function startServer() {
                         row.author_token === authorToken;
         
         return {
-          ...row,
+          ...stripToken(row),
           is_owner: !!isOwner,
           can_moderate: isAdmin,
           is_admin: row.is_admin === 1
@@ -485,23 +571,23 @@ async function startServer() {
     }
   });
 
-  app.post('/api/articles/:id/comments', async (req, res) => {
+  app.post('/api/articles/:id/comments', rateLimit('comment', 8, 60 * 1000), async (req, res) => {
     const { name, instagram, content, parent_id } = req.body;
     const id = uuidv4();
     const article_id = req.params.id;
-    
-    const adminToken = req.cookies.admin_token;
-    const isAdmin = adminToken === 'ivaylo_admin_session';
+    const isAdmin = await isAdminRequest(req);
     
     let authorToken = req.cookies.commenter_token;
     if (!authorToken || authorToken === 'undefined' || authorToken === 'null') {
       authorToken = uuidv4();
-      res.cookie('commenter_token', authorToken, { 
-        maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
-        httpOnly: true,
-        sameSite: 'none',
-        secure: true
-      });
+      res.cookie('commenter_token', authorToken, cookieOpts(365 * 24 * 60 * 60 * 1000));
+    }
+
+    if (typeof content !== 'string' || !content.trim() || content.length > 2000) {
+      return res.status(400).json({ error: 'Коментарът трябва да е между 1 и 2000 знака.' });
+    }
+    if ((name && (typeof name !== 'string' || name.length > 60)) || (instagram && (typeof instagram !== 'string' || instagram.length > 60))) {
+      return res.status(400).json({ error: 'Невалидно име или Instagram.' });
     }
 
     try {
@@ -509,24 +595,26 @@ async function startServer() {
         sql: 'INSERT INTO comments (id, article_id, parent_id, name, instagram, content, author_token, is_admin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         args: [id, article_id, parent_id || null, name || 'Анонимен', instagram || null, content, authorToken, isAdmin ? 1 : 0]
       });
-      res.json({ success: true, id, authorToken });
+      res.json({ success: true, id });
     } catch (e) {
       res.status(500).json({ error: 'Database error' });
     }
   });
 
-  app.put('/api/comments/:id', async (req, res) => {
+  app.put('/api/comments/:id', rateLimit('comment-edit', 20, 60 * 1000), async (req, res) => {
     const { content } = req.body;
+    if (typeof content !== 'string' || !content.trim() || content.length > 2000) {
+      return res.status(400).json({ error: 'Невалиден коментар.' });
+    }
     const id = req.params.id;
     const authorToken = req.cookies.commenter_token;
-    const adminToken = req.cookies.admin_token;
 
     try {
       const commentRes = await db.execute({ sql: 'SELECT author_token FROM comments WHERE id = ?', args: [id] });
       if (commentRes.rows.length === 0) return res.status(404).json({ error: 'Comment not found' });
       
       const comment = commentRes.rows[0];
-      const isAdmin = adminToken === 'ivaylo_admin_session';
+      const isAdmin = await isAdminRequest(req);
       const isOwner = authorToken && 
                       comment.author_token && 
                       authorToken !== 'undefined' && 
@@ -552,14 +640,13 @@ async function startServer() {
   app.delete('/api/user-comments/:id', async (req, res) => {
     const id = req.params.id;
     const authorToken = req.cookies.commenter_token;
-    const adminToken = req.cookies.admin_token;
 
     try {
       const commentRes = await db.execute({ sql: 'SELECT author_token FROM comments WHERE id = ?', args: [id] });
       if (commentRes.rows.length === 0) return res.status(404).json({ error: 'Comment not found' });
       
       const comment = commentRes.rows[0];
-      const isAdmin = adminToken === 'ivaylo_admin_session';
+      const isAdmin = await isAdminRequest(req);
       const isOwner = authorToken && 
                       comment.author_token && 
                       authorToken !== 'undefined' && 
@@ -579,7 +666,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/articles/:id/vote', async (req, res) => {
+  app.post('/api/articles/:id/vote', rateLimit('vote', 30, 60 * 1000), async (req, res) => {
     const { type } = req.body; // 'like' or 'dislike'
     const id = req.params.id;
     if (type !== 'like' && type !== 'dislike') return res.status(400).json({ error: 'Invalid type' });
@@ -596,7 +683,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/comments/:id/vote', async (req, res) => {
+  app.post('/api/comments/:id/vote', rateLimit('vote', 30, 60 * 1000), async (req, res) => {
     const { type } = req.body; // 'like' or 'dislike'
     const id = req.params.id;
     if (type !== 'like' && type !== 'dislike') return res.status(400).json({ error: 'Invalid type' });
