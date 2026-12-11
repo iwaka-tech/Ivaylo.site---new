@@ -32,19 +32,21 @@ Environment variables (see `.env.example`):
 |---|---|---|
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | no | Turso database. If left empty, a local `database.sqlite` file is used |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Cloudinary account for images and video |
-| `GEMINI_API_KEY` | no | Gemini API key |
-| `APP_URL` | no | Public URL of the site |
+| `ADMIN_USER`, `ADMIN_PASSWORD` | first run | Admin account created on an empty database. Without `ADMIN_PASSWORD` a random one is printed once in the logs |
+| `SITE_URL` | no | Public URL used in `sitemap.xml` / `robots.txt` (default `https://ivaylo.site`) |
 
 ## API overview
 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/articles` | List articles |
+| `GET` | `/api/articles/:id` | One article |
 | `POST/PUT/DELETE` | `/api/articles/:id` | Manage articles (admin) |
 | `GET/POST` | `/api/articles/:id/comments` | Read and add comments |
 | `POST` | `/api/articles/:id/vote`, `/api/comments/:id/vote` | Vote |
 | `POST` | `/api/login`, `/api/logout` | Admin session |
 | `GET` | `/api/health` | Health check |
+| `GET` | `/robots.txt`, `/sitemap.xml` | SEO |
 
 ## How it was built
 
