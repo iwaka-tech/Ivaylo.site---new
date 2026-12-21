@@ -11,7 +11,7 @@ export interface Article {
 
 /** Plain-text excerpt from the stored article HTML (no HTML injected into lists). */
 export function excerpt(html: string, max = 180): string {
-  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  const doc = new DOMParser().parseFromString((html || '').replace(/<(\/(p|h[1-6]|li|div|blockquote|pre)|br\s*\/?)>/gi, '$& '), 'text/html');
   const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
   return text.length > max ? text.slice(0, max).replace(/\s+\S*$/, '') + '…' : text;
 }

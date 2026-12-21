@@ -55,6 +55,7 @@ export const Admin = () => {
   const [error, setError] = useState<string | null>(null);
   const [showPassModal, setShowPassModal] = useState(false);
   const [newPass, setNewPass] = useState('');
+  const [passError, setPassError] = useState('');
   
   // Delete confirmation state
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -162,6 +163,7 @@ export const Admin = () => {
 
   const handleChangePass = async () => {
     if (!newPass) return;
+    setPassError('');
     const res = await fetch('/api/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -170,6 +172,9 @@ export const Admin = () => {
     if (res.ok) {
       setShowPassModal(false);
       setNewPass('');
+    } else {
+      const data = await res.json().catch(() => null);
+      setPassError(res.status === 400 && data?.error ? data.error : 'Паролата не беше сменена. Опитай пак.');
     }
   };
 
@@ -669,6 +674,9 @@ export const Admin = () => {
                 onChange={(e) => setNewPass(e.target.value)}
                 className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-cyan-500/50"
               />
+              <p className={`text-sm ${passError ? 'text-red-400' : 'text-gray-500'}`} role={passError ? 'alert' : undefined}>
+                {passError || 'Поне 10 знака.'}
+              </p>
               <div className="flex gap-3 pt-2">
                 <button 
                   onClick={handleChangePass}

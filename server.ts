@@ -161,6 +161,16 @@ async function initDb() {
     )
   `);
 
+  // One row per visitor and target, so a visitor can't vote twice
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS votes (
+      target_id TEXT NOT NULL,
+      voter TEXT NOT NULL,
+      type TEXT NOT NULL,
+      PRIMARY KEY (target_id, voter)
+    )
+  `);
+
   const existingUser = await db.execute({ sql: 'SELECT * FROM settings WHERE key = ?', args: ['admin_user'] });
   if (existingUser.rows.length === 0) {
     // First run only: credentials come from env, never from source code.
@@ -200,10 +210,14 @@ async function isAdminRequest(req: express.Request): Promise<boolean> {
 }
 
 // Simple in-memory fixed-window rate limiter (per IP + bucket)
+// On Render every request passes through Cloudflare, so req.ip can be a proxy address
+// shared by many visitors; Cloudflare puts the real one in cf-connecting-ip.
+const clientIp = (req: express.Request) =>
+  (process.env.RENDER && req.get('cf-connecting-ip')) || req.ip;
 const rateBuckets = new Map<string, { count: number; reset: number }>();
 const rateLimit = (name: string, max: number, windowMs: number) =>
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const key = `${name}:${req.ip}`;
+    const key = `${name}:${clientIp(req)}`;
     const now = Date.now();
     const b = rateBuckets.get(key);
     if (!b || b.reset < now) {
@@ -603,6 +617,8 @@ async function startServer() {
     }
 
     try {
+      const article = await db.execute({ sql: 'SELECT id FROM articles WHERE id = ?', args: [article_id] });
+      if (article.rows.length === 0) return res.status(404).json({ error: 'Not found' });
       await db.execute({
         sql: 'INSERT INTO comments (id, article_id, parent_id, name, instagram, content, author_token, is_admin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         args: [id, article_id, parent_id || null, name || 'Анонимен', instagram || null, content, authorToken, isAdmin ? 1 : 0]
@@ -678,39 +694,49 @@ async function startServer() {
     }
   });
 
-  app.post('/api/articles/:id/vote', rateLimit('vote', 30, 60 * 1000), async (req, res) => {
+  // Voting the same way again removes the vote; voting the other way switches it.
+  const voteHandler = (table: 'articles' | 'comments') => async (req: express.Request, res: express.Response) => {
     const { type } = req.body; // 'like' or 'dislike'
     const id = req.params.id;
     if (type !== 'like' && type !== 'dislike') return res.status(400).json({ error: 'Invalid type' });
 
+    let voter = req.cookies.voter_token;
+    if (typeof voter !== 'string' || !voter) {
+      voter = uuidv4();
+      res.cookie('voter_token', voter, cookieOpts(365 * 24 * 60 * 60 * 1000));
+    }
+
     try {
-      const column = type === 'like' ? 'likes' : 'dislikes';
-      await db.execute({
-        sql: `UPDATE articles SET ${column} = ${column} + 1 WHERE id = ?`,
-        args: [id]
-      });
+      const target = await db.execute({ sql: `SELECT id FROM ${table} WHERE id = ?`, args: [id] });
+      if (target.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+
+      const prev = await db.execute({ sql: 'SELECT type FROM votes WHERE target_id = ? AND voter = ?', args: [id, voter] });
+      const old = prev.rows[0]?.type;
+      const oldColumn = old === 'like' ? 'likes' : 'dislikes';
+      const newColumn = type === 'like' ? 'likes' : 'dislikes';
+
+      // A batch is one transaction; the EXISTS check and the primary key keep parallel clicks from counting twice
+      await db.batch([
+        ...(old ? [
+          {
+            sql: `UPDATE ${table} SET ${oldColumn} = ${oldColumn} - 1
+                  WHERE id = ? AND EXISTS (SELECT 1 FROM votes WHERE target_id = ? AND voter = ? AND type = ?)`,
+            args: [id, id, voter, old]
+          },
+          { sql: 'DELETE FROM votes WHERE target_id = ? AND voter = ? AND type = ?', args: [id, voter, old] }
+        ] : []),
+        ...(old !== type ? [
+          { sql: 'INSERT INTO votes (target_id, voter, type) VALUES (?, ?, ?)', args: [id, voter, type] },
+          { sql: `UPDATE ${table} SET ${newColumn} = ${newColumn} + 1 WHERE id = ?`, args: [id] }
+        ] : [])
+      ], 'write');
       res.json({ success: true });
     } catch (e) {
       res.status(500).json({ error: 'Database error' });
     }
-  });
-
-  app.post('/api/comments/:id/vote', rateLimit('vote', 30, 60 * 1000), async (req, res) => {
-    const { type } = req.body; // 'like' or 'dislike'
-    const id = req.params.id;
-    if (type !== 'like' && type !== 'dislike') return res.status(400).json({ error: 'Invalid type' });
-
-    try {
-      const column = type === 'like' ? 'likes' : 'dislikes';
-      await db.execute({
-        sql: `UPDATE comments SET ${column} = ${column} + 1 WHERE id = ?`,
-        args: [id]
-      });
-      res.json({ success: true });
-    } catch (e) {
-      res.status(500).json({ error: 'Database error' });
-    }
-  });
+  };
+  app.post('/api/articles/:id/vote', rateLimit('vote', 30, 60 * 1000), voteHandler('articles'));
+  app.post('/api/comments/:id/vote', rateLimit('vote', 30, 60 * 1000), voteHandler('comments'));
 
   app.delete('/api/comments/:id', authMiddleware, async (req, res) => {
     try {
