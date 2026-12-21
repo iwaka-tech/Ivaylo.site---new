@@ -1,55 +1,88 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Sparkles, BookOpen, Lightbulb, User } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Menu, X, ArrowRight } from 'lucide-react';
+
+export const DISCORD_URL = 'https://discord.gg/YGAWzngc';
+
+const navItems = [
+  { to: '/', label: 'Начало', end: true },
+  { to: '/blog', label: 'Блог' },
+  { to: '/useful', label: 'Полезно' },
+  { to: '/#contacts', label: 'Контакти' },
+];
 
 export const Navbar = () => {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
-  const navItems = [
-    { path: '/', label: 'Инфо', icon: Sparkles },
-    { path: '/blog', label: 'Блог', icon: BookOpen },
-    { path: '/useful', label: 'Полезно', icon: Lightbulb },
-  ];
+  useEffect(() => setOpen(false), [location.pathname, location.hash]);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const linkCls = ({ isActive }: { isActive: boolean }) =>
+    `text-[15px] font-medium transition-colors ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`;
 
   return (
-    <nav className="fixed top-0 left-0 w-full z-50 px-4 md:px-6 py-3 md:py-4 flex flex-row justify-between items-center pointer-events-none">
-      <Link to="/" className="pointer-events-auto group">
-        <motion.h1 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="text-lg md:text-2xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 group-hover:from-cyan-400 group-hover:to-indigo-400 transition-all duration-500"
-        >
-          ivaylo.site
-        </motion.h1>
-      </Link>
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${
+        scrolled || open ? 'bg-night/80 backdrop-blur-xl border-b border-line' : 'border-b border-transparent'
+      }`}
+    >
+      <nav className="mx-auto max-w-7xl px-5 md:px-10 h-16 md:h-20 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2.5" aria-label="ivaylo.site — начало">
+          <span className="size-2.5 rounded-full bg-cyan shadow-[0_0_12px] shadow-cyan/70" />
+          <span className="font-display font-medium text-lg md:text-[22px] tracking-tight">ivaylo.site</span>
+        </Link>
 
-      <div className="flex items-center gap-1 bg-white/5 backdrop-blur-xl px-1.5 py-1 rounded-full border border-white/10 shadow-2xl pointer-events-auto">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = location.pathname === item.path;
-          
-          return (
-            <Link 
-              key={item.path} 
-              to={item.path}
-              className={`relative flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full text-xs md:text-sm font-medium transition-all duration-300 ${
-                isActive ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-              }`}
-            >
-              {isActive && (
-                <motion.div 
-                  layoutId="nav-pill"
-                  className="absolute inset-0 bg-white/10 rounded-full border border-white/10"
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-              <Icon size={14} className={isActive ? 'text-cyan-400' : 'md:w-4 md:h-4'} />
-              <span className={isActive ? 'block' : 'hidden sm:block'}>{item.label}</span>
+        <div className="hidden md:flex items-center gap-9">
+          {navItems.map((item) =>
+            item.to.includes('#') ? (
+              <a key={item.to} href={item.to} className="text-[15px] font-medium text-muted hover:text-ink transition-colors">
+                {item.label}
+              </a>
+            ) : (
+              <NavLink key={item.to} to={item.to} end={item.end} className={linkCls}>
+                {item.label}
+              </NavLink>
+            ),
+          )}
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-[15px] font-medium hover:border-white/25 transition-colors"
+          >
+            Discord <ArrowRight size={16} />
+          </a>
+        </div>
+
+        <button
+          className="md:hidden p-2 -mr-2 text-ink"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? 'Затвори менюто' : 'Отвори менюто'}
+          aria-expanded={open}
+        >
+          {open ? <X size={24} /> : <Menu size={24} />}
+        </button>
+      </nav>
+
+      {open && (
+        <div className="md:hidden px-5 pb-6 flex flex-col gap-1">
+          {navItems.map((item) => (
+            <Link key={item.to} to={item.to} className="py-3 text-lg font-medium text-ink border-b border-line">
+              {item.label}
             </Link>
-          );
-        })}
-      </div>
-    </nav>
+          ))}
+          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="mt-4 text-center rounded-full bg-cyan text-night font-medium py-3">
+            Влез в Discord
+          </a>
+        </div>
+      )}
+    </header>
   );
 };
