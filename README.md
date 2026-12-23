@@ -1,39 +1,61 @@
-# Ivaylo.site (new version)
+# ivaylog
 
 A personal website and blog with an animated 3D "cosmic" background, a live multiplayer layer that shows other visitors on the page in real time, and a small CMS for articles.
 
 ## Features
 
 - **3D background**: particles and force fields built with Three.js / React Three Fiber, using curl noise
-- **Live visitors**: a WebSocket server shows other people who are on the site at the same time
+- **Live visitors**: a Durable Object with WebSockets shows other people who are on the site at the same time
 - **Blog**: articles with media, comments and up/down votes
 - **Admin panel**: login with a hashed password (bcrypt) and cookie sessions; create, edit and delete articles; upload images and video to Cloudinary
-- **Database**: SQLite locally, Turso (libSQL) in production
+- **Database**: Cloudflare D1 (SQLite), with a local copy for development
 
 ## Tech stack
 
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, React Router, Zustand, Three.js / React Three Fiber, Motion
-- **Backend**: Node.js, Express, `ws` (WebSockets), libSQL / Turso, Cloudinary, Multer
-- **Deployment**: Dockerfile plus configs for Fly.io, Render and Vercel
+- **Backend**: Cloudflare Workers, Hono, D1, Durable Objects, Cloudinary
+- **Hosting**: Cloudflare's free plan
 
 ## Getting started
 
-Requirements: Node.js 20+.
+Requirements: Node.js 22+.
 
 ```bash
 npm install
-cp .env.example .env   # then fill in the values you need
-npm run dev            # starts the Express server and the Vite frontend
+cp .dev.vars.example .dev.vars   # then fill in the values you need
+npm run dev                      # the site, the worker and a local database
+npm run lint                     # type checks
 ```
 
-Environment variables (see `.env.example`):
-
-| Variable | Required | Description |
+| Secret | Required | Description |
 |---|---|---|
-| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | no | Turso database. If left empty, a local `database.sqlite` file is used |
+| `ADMIN_USER`, `ADMIN_PASSWORD` | yes | Admin login. The password works until you change it from the admin panel |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Cloudinary account for images and video |
-| `ADMIN_USER`, `ADMIN_PASSWORD` | first run | Admin account created on an empty database. Without `ADMIN_PASSWORD` a random one is printed once in the logs |
-| `SITE_URL` | no | Public URL used in `sitemap.xml` / `robots.txt` (default `https://ivaylo.site`) |
+
+The site's name and address are in `site.config.ts`.
+
+## Deploying
+
+```bash
+npx wrangler login
+npx wrangler d1 create ivaylog              # put the database_id it prints in wrangler.jsonc
+npm run db:remote                           # create the tables
+npm run deploy
+npx wrangler secret put ADMIN_PASSWORD      # and the other secrets
+```
+
+To copy the data from the old Turso database, fill in `.env` (see `.env.example`) and run this once, on empty tables:
+
+```bash
+node --env-file=.env scripts/export-turso.mjs
+npx wrangler d1 execute ivaylog --remote --file migration.sql
+```
+
+Forgotten admin password: set a new `ADMIN_PASSWORD` secret, then remove the saved one:
+
+```bash
+npx wrangler d1 execute ivaylog --remote --command "DELETE FROM settings WHERE key = 'admin_pass'; DELETE FROM sessions"
+```
 
 ## API overview
 
@@ -44,7 +66,9 @@ Environment variables (see `.env.example`):
 | `POST/PUT/DELETE` | `/api/articles/:id` | Manage articles (admin) |
 | `GET/POST` | `/api/articles/:id/comments` | Read and add comments |
 | `POST` | `/api/articles/:id/vote`, `/api/comments/:id/vote` | Vote |
+| `POST` | `/api/upload-signature` | Signature for a direct upload to Cloudinary (admin) |
 | `POST` | `/api/login`, `/api/logout` | Admin session |
+| `GET` | `/api/live` | WebSocket for the live visitors |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/robots.txt`, `/sitemap.xml` | SEO |
 

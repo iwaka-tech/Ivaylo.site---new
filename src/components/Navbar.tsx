@@ -1,3 +1,4 @@
+import { SITE_NAME } from '../../site.config';
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowRight } from 'lucide-react';
@@ -34,9 +35,9 @@ export const Navbar = () => {
       }`}
     >
       <nav className="mx-auto max-w-7xl px-5 md:px-10 h-16 md:h-20 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5" aria-label="ivaylo.site — начало">
+        <Link to="/" className="flex items-center gap-2.5" aria-label={`${SITE_NAME} — начало`}>
           <span className="size-2.5 rounded-full bg-cyan shadow-[0_0_12px] shadow-cyan/70" />
-          <span className="font-display font-medium text-lg md:text-[22px] tracking-tight">ivaylo.site</span>
+          <span className="font-display font-medium text-lg md:text-[22px] tracking-tight">{SITE_NAME}</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-9">

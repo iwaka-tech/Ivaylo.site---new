@@ -1,0 +1,10 @@
+# Local values. In production each one is set with: npx wrangler secret put NAME
+
+# The admin login until you change the password from the admin panel
+ADMIN_USER="admin"
+ADMIN_PASSWORD=""
+
+# Cloudinary (for image/video uploads)
+CLOUDINARY_CLOUD_NAME=""
+CLOUDINARY_API_KEY=""
+CLOUDINARY_API_SECRET=""

@@ -34,6 +34,8 @@ interface GameState {
   addForce: (position: Vector3, type: 'attractor' | 'repulsor') => void;
 }
 
+let lastCursorAt = 0;
+
 export const useGameStore = create<GameState>((set, get) => ({
   myId: null,
   myColor: null,
@@ -49,9 +51,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host;
-    const ws = new WebSocket(`${protocol}//${host}`);
+    const ws = new WebSocket(`${protocol}//${host}/api/live`);
+    // Keeps the connection open while the visitor is idle
+    const ping = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send('ping'), 45_000);
 
     ws.onmessage = (event) => {
+      if (event.data === 'pong') return;
       const data = JSON.parse(event.data);
       
       if (data.type === 'init') {
@@ -104,10 +109,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     ws.onclose = () => {
+      clearInterval(ping);
       // Only auto-reconnect if we didn't intentionally disconnect
       const { ws: currentWs } = get();
       if (currentWs === ws) {
-        setTimeout(() => get().connect(), 1000);
+        setTimeout(() => get().connect(), 3000);
       }
     };
 
@@ -124,7 +130,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   sendCursor: (position: Vector3) => {
     const { ws } = get();
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    const now = Date.now();
+    if (ws && ws.readyState === WebSocket.OPEN && now - lastCursorAt >= 50) {
+      lastCursorAt = now;
       ws.send(JSON.stringify({ type: 'cursor', position }));
     }
   },

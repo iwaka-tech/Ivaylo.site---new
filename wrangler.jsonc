@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ivaylog",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    // Everything else is served as a static file without running the worker
+    "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ivaylog", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "LIVE", "class_name": "LiveRoom" },
+      { "name": "GATE", "class_name": "Gate" }
+    ]
+  },
+  // Free plan: only SQLite-backed Durable Objects
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoom", "Gate"] }]
+}

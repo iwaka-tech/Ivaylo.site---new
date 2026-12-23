@@ -1,3 +1,4 @@
+import { SITE_NAME } from '../../site.config';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -60,7 +61,7 @@ export const ArticleDetail = () => {
       .then(res => (res.ok ? res.json() : null))
       .then(found => {
         setArticle(found);
-        if (found?.title) document.title = `${found.title} | ivaylo.site`;
+        if (found?.title) document.title = `${found.title} | ${SITE_NAME}`;
       })
       .catch(() => setArticle(null))
       .finally(() => setLoading(false));

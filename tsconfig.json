@@ -22,5 +22,12 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "worker",
+    "worker-configuration.d.ts",
+    "node_modules",
+    "dist",
+    "scripts"
+  ]
 }

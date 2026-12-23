@@ -8,3 +8,7 @@ coverage/
 database.sqlite
 public/uploads/
 !.env.example
+.wrangler/
+.dev.vars
+worker-configuration.d.ts
+migration.sql

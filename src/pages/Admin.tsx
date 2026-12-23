@@ -8,6 +8,7 @@ import 'react-quill-new/dist/quill.snow.css';
 // Some Quill plugins expect a global Quill (kept from main.tsx, now only loaded for admin)
 if (typeof window !== 'undefined') (window as any).Quill = Quill;
 import { useGameStore } from '../store/useGameStore';
+import { uploadMedia } from '../lib/upload';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 
 // Register custom font sizes
@@ -103,20 +104,15 @@ export const Admin = () => {
     setUploading(true);
     setError(null);
 
-    const formData = new FormData();
-    formData.append('title', title);
-    formData.append('content', content);
-    formData.append('category', category);
-    formData.append('tag', tag);
-    if (file) formData.append('media', file);
-
     try {
+      const media = file ? await uploadMedia(file) : null;
       const url = editingId ? `/api/articles/${editingId}` : '/api/articles';
       const method = editingId ? 'PUT' : 'POST';
       
       const res = await fetch(url, {
         method,
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, category, tag, media_url: media?.url, media_type: media?.type }),
       });
 
       if (res.ok) {
@@ -128,7 +124,7 @@ export const Admin = () => {
       }
     } catch (err) {
       console.error(err);
-      setError('Мрежова грешка. Моля, опитайте отново.');
+      setError(err instanceof Error && err.name === 'UploadError' ? err.message : 'Мрежова грешка. Моля, опитайте отново.');
     } finally {
       setUploading(false);
     }
@@ -210,29 +206,17 @@ export const Admin = () => {
 
   const uploadEditorMedia = async (file: File, type: 'image' | 'video') => {
     setIsUploadingMedia(true);
-    const formData = new FormData();
-    formData.append('file', file);
     try {
-      const res = await fetch('/api/upload-media', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-      if (data.url) {
-        const quill = reactQuillRef.current?.getEditor();
-        if (quill) {
-          const range = quill.getSelection(true);
-          if (file.type.startsWith('video/')) {
-            quill.insertEmbed(range.index, 'customVideo', data.url);
-          } else {
-            quill.insertEmbed(range.index, 'image', data.url);
-          }
-          quill.setSelection(range.index + 1, 0);
-        }
+      const { url } = await uploadMedia(file);
+      const quill = reactQuillRef.current?.getEditor();
+      if (quill) {
+        const range = quill.getSelection(true);
+        quill.insertEmbed(range.index, file.type.startsWith('video/') ? 'customVideo' : 'image', url);
+        quill.setSelection(range.index + 1, 0);
       }
     } catch (err) {
       console.error('Media upload failed', err);
-      setError('Грешка при качване на медия в редактора.');
+      setError(err instanceof Error && err.name === 'UploadError' ? err.message : 'Грешка при качване на медия в редактора.');
     } finally {
       setIsUploadingMedia(false);
     }
