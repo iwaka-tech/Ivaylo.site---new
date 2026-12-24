@@ -9,6 +9,7 @@ import 'react-quill-new/dist/quill.snow.css';
 if (typeof window !== 'undefined') (window as any).Quill = Quill;
 import { useGameStore } from '../store/useGameStore';
 import { uploadMedia } from '../lib/upload';
+import { UsagePanel } from '../components/UsagePanel';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 
 // Register custom font sizes
@@ -394,6 +395,8 @@ export const Admin = () => {
             </button>
           </div>
         </div>
+
+        <UsagePanel />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10">
           {/* Create/Edit Form */}

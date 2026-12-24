@@ -2,6 +2,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { SITE_URL } from '../site.config';
 import type { Env } from './env';
+import { getUsage } from './usage';
 
 export { Gate } from './gate';
 export { LiveRoom } from './live';
@@ -128,6 +129,8 @@ app.post('/api/change-password', requireAdmin, async (c) => {
   ]);
   return c.json({ success: true });
 });
+
+app.get('/api/usage', requireAdmin, async (c) => c.json(await getUsage(c.env)));
 
 // ---- Media ----
 // The browser uploads straight to Cloudinary with this signature, so big files never pass through the worker.
