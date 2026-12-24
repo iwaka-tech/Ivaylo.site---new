@@ -4,6 +4,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // Without this every deploy deletes the plain-text variables that were added in the dashboard
+  "keep_vars": true,
   "assets": {
     "not_found_handling": "single-page-application",
     // Everything else is served as a static file without running the worker
