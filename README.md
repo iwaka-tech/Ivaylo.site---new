@@ -44,6 +44,8 @@ npm run deploy
 npx wrangler secret put ADMIN_PASSWORD      # and the other secrets
 ```
 
+The address `ivaylog.pages.dev` is a small Cloudflare Pages project in `pages/` that passes every request to the worker. Pages builds it from this repository: root directory `pages`, output `public`, no build command.
+
 To copy the data from the old Turso database, fill in `.env` (see `.env.example`) and run this once, on empty tables:
 
 ```bash
