@@ -27,7 +27,7 @@ export function ArticleCard({ article }: { article: Article }) {
   return (
     <Link
       to={`/article/${article.id}`}
-      className="group card overflow-hidden flex flex-col h-full transition-colors hover:border-white/20"
+      className="group card overflow-hidden flex flex-col h-full transition-colors hover:border-ink/20"
     >
       <div className="aspect-[16/8] overflow-hidden bg-raised">
         <ArticleCover article={article} />

@@ -38,7 +38,7 @@ export function ArticleListPage({ category, eyebrow, title, tags, emptyText, per
 
   const chip = (active: boolean) =>
     `px-3.5 py-2 rounded-full font-mono text-xs font-medium uppercase tracking-[0.08em] border transition-colors ${
-      active ? 'bg-ink text-night border-ink' : 'bg-surface border-line text-muted hover:text-ink hover:border-white/20'
+      active ? 'bg-ink text-night border-ink' : 'bg-surface border-line text-muted hover:text-ink hover:border-ink/20'
     }`;
 
   return (
@@ -70,7 +70,7 @@ export function ArticleListPage({ category, eyebrow, title, tags, emptyText, per
         ) : (
           <>
             {featured && (
-              <Link to={`/article/${featured.id}`} className="group card rounded-3xl overflow-hidden grid md:grid-cols-2 mb-5 hover:border-white/20 transition-colors">
+              <Link to={`/article/${featured.id}`} className="group card rounded-3xl overflow-hidden grid md:grid-cols-2 mb-5 hover:border-ink/20 transition-colors">
                 <div className="aspect-[16/9] md:aspect-auto md:min-h-[360px] overflow-hidden">
                   <ArticleCover article={featured} />
                 </div>

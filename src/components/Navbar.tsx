@@ -2,6 +2,7 @@ import { SITE_NAME } from '../../site.config';
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowRight } from 'lucide-react';
+import { ThemePicker } from './ThemePicker';
 
 export const DISCORD_URL = 'https://discord.gg/YGAWzngc';
 
@@ -9,6 +10,7 @@ const navItems = [
   { to: '/', label: 'Начало', end: true },
   { to: '/blog', label: 'Блог' },
   { to: '/useful', label: 'Полезно' },
+  { to: '/games', label: 'Игри' },
   { to: '/#contacts', label: 'Контакти' },
 ];
 
@@ -40,7 +42,7 @@ export const Navbar = () => {
           <span className="font-display font-medium text-lg md:text-[22px] tracking-tight">{SITE_NAME}</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-9">
+        <div className="hidden md:flex ml-auto items-center gap-7 lg:gap-9">
           {navItems.map((item) =>
             item.to.includes('#') ? (
               <a key={item.to} href={item.to} className="text-[15px] font-medium text-muted hover:text-ink transition-colors">
@@ -56,20 +58,23 @@ export const Navbar = () => {
             href={DISCORD_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-[15px] font-medium hover:border-white/25 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-[15px] font-medium hover:border-ink/25 transition-colors"
           >
             Discord <ArrowRight size={16} />
           </a>
         </div>
 
-        <button
-          className="md:hidden p-2 -mr-2 text-ink"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? 'Затвори менюто' : 'Отвори менюто'}
-          aria-expanded={open}
-        >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center gap-1 md:ml-3">
+          <ThemePicker />
+          <button
+            className="md:hidden p-2 -mr-2 text-ink"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? 'Затвори менюто' : 'Отвори менюто'}
+            aria-expanded={open}
+          >
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </nav>
 
       {open && (

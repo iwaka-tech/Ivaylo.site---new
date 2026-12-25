@@ -2,6 +2,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { SITE_URL } from '../site.config';
 import type { Env } from './env';
+import { GAME_IDS } from '../src/games/ids';
 import { getUsage } from './usage';
 
 export { Gate } from './gate';
@@ -310,7 +311,7 @@ app.get('/robots.txt', (c) =>
 app.get('/sitemap.xml', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT id, created_at FROM articles ORDER BY created_at DESC').all<{ id: string; created_at: string }>();
   const urls = [
-    ...['/', '/blog', '/useful'].map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`),
+    ...['/', '/blog', '/useful', '/games', ...GAME_IDS.map((id) => `/games/${id}`)].map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`),
     ...results.map((a) => {
       const date = /^\d{4}-\d{2}-\d{2}/.exec(a.created_at)?.[0];
       return `<url><loc>${SITE_URL}/article/${encodeURIComponent(a.id)}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`;

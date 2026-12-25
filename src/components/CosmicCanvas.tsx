@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
+import { themeColor, useTheme } from '../lib/theme';
 import { Particles } from './Particles';
 import { ForceFields } from './ForceFields';
 import { OtherPlayers, LocalCursor } from './OtherPlayers';
@@ -102,6 +103,8 @@ export function CosmicCanvas() {
   const mousePosRef = useRef<THREE.Vector3 | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  const theme = useTheme((state) => state.theme);
+  const { background, ember } = useMemo(() => ({ background: themeColor('--color-night'), ember: themeColor('--ember') }), [theme]);
 
   // Pause rendering when the hero is scrolled out of view
   useEffect(() => {
@@ -114,22 +117,25 @@ export function CosmicCanvas() {
   return (
     <div ref={wrapRef} className="w-full h-full absolute inset-0">
       <Canvas camera={{ position: [0, 0, 20], fov: 60 }} frameloop={visible ? 'always' : 'never'} dpr={[1, 1.75]}>
-        <color attach="background" args={['#07080F']} />
+        <color attach="background" args={[background]} />
         
         <ambientLight intensity={0.2} />
         
-        <RotatingStars />
+        {!theme.light && <RotatingStars />}
         
-        <Particles mousePosRef={mousePosRef} />
+        <Particles mousePosRef={mousePosRef} ember={ember} light={theme.light} />
         <ForceFields />
         <OtherPlayers />
         <LocalCursor mousePosRef={mousePosRef} />
         
         <SceneInteraction mousePosRef={mousePosRef} />
         
-        <EffectComposer>
-          <Bloom luminanceThreshold={0.2} mipmapBlur intensity={1.5} />
-        </EffectComposer>
+        {/* On a light page the glow would wash everything out */}
+        {!theme.light && (
+          <EffectComposer>
+            <Bloom luminanceThreshold={0.2} mipmapBlur intensity={1.5} />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
   );

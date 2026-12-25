@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, Tag, ArrowLeft, Music, Video, MessageSquare, Send, User, Instagram, Reply, ThumbsUp, ThumbsDown, Smile } from 'lucide-react';
 import type { Theme } from 'emoji-picker-react';
+import { useTheme } from '../lib/theme';
 const EmojiPicker = React.lazy(() => import('emoji-picker-react'));
 
 interface Article {
@@ -36,6 +37,7 @@ interface Comment {
 
 export const ArticleDetail = () => {
   const { id } = useParams();
+  const light = useTheme((state) => state.theme.light);
   const [article, setArticle] = useState<Article | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -250,7 +252,7 @@ export const ArticleDetail = () => {
           {showEmojiPicker && (
             <div className="absolute bottom-full right-0 z-50 mb-2">
               <React.Suspense fallback={null}><EmojiPicker
-                theme={('dark' as Theme)}
+                theme={((light ? 'light' : 'dark') as Theme)}
                 onEmojiClick={(emojiData) => {
                   setCommentContent(prev => prev + emojiData.emoji);
                   setShowEmojiPicker(false);
@@ -288,17 +290,17 @@ export const ArticleDetail = () => {
           return (
             <div key={root.id} className="space-y-6">
               {/* Main Comment */}
-              <div className="bg-surface rounded-3xl p-6 md:p-8 border border-line hover:border-white/20 transition-all">
+              <div className="bg-surface rounded-3xl p-6 md:p-8 border border-line hover:border-ink/20 transition-all">
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan">
+                    <div className="w-10 h-10 rounded-full bg-cyan/10 flex items-center justify-center text-cyan">
                       <User size={20} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-ink">{root.name}</span>
                         {root.is_admin && (
-                          <span className="bg-cyan-500/10 text-cyan text-[8px] px-1.5 py-0.5 rounded border border-cyan-500/20 font-bold uppercase tracking-tighter">Admin</span>
+                          <span className="bg-cyan/10 text-cyan text-[8px] px-1.5 py-0.5 rounded border border-cyan/20 font-bold uppercase tracking-tighter">Admin</span>
                         )}
                         {root.instagram && (
                           <a 
@@ -346,7 +348,7 @@ export const ArticleDetail = () => {
                     {showEditEmojiPicker && (
                       <div className="absolute bottom-full right-0 z-50 mb-2">
                         <React.Suspense fallback={null}><EmojiPicker
-                          theme={('dark' as Theme)}
+                          theme={((light ? 'light' : 'dark') as Theme)}
                           onEmojiClick={(emojiData) => {
                             setEditContent(prev => prev + emojiData.emoji);
                             setShowEditEmojiPicker(false);
@@ -363,7 +365,7 @@ export const ArticleDetail = () => {
                       </button>
                       <button 
                         onClick={() => setEditingCommentId(null)}
-                        className="bg-white/10 hover:bg-white/20 text-ink text-xs font-bold py-2 px-4 rounded-lg transition-all"
+                        className="bg-ink/10 hover:bg-ink/20 text-ink text-xs font-bold py-2 px-4 rounded-lg transition-all"
                       >
                         Отказ
                       </button>
@@ -414,7 +416,7 @@ export const ArticleDetail = () => {
               {replies.length > 0 && (
                 <div className="ml-6 md:ml-12 space-y-4 border-l border-line pl-6">
                   {replies.map(reply => (
-                    <div key={reply.id} className="bg-surface rounded-2xl p-5 md:p-6 border border-line hover:border-white/20 transition-all">
+                    <div key={reply.id} className="bg-surface rounded-2xl p-5 md:p-6 border border-line hover:border-ink/20 transition-all">
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
@@ -424,7 +426,7 @@ export const ArticleDetail = () => {
                             <div className="flex items-center gap-2">
                                <span className="font-bold text-sm text-ink">{reply.name}</span>
                                {reply.is_admin && (
-                                 <span className="bg-cyan-500/10 text-cyan text-[8px] px-1.5 py-0.5 rounded border border-cyan-500/20 font-bold uppercase tracking-tighter">Admin</span>
+                                 <span className="bg-cyan/10 text-cyan text-[8px] px-1.5 py-0.5 rounded border border-cyan/20 font-bold uppercase tracking-tighter">Admin</span>
                                )}
                                {reply.instagram && (
                                 <a 
@@ -468,7 +470,7 @@ export const ArticleDetail = () => {
                             </button>
                             <button 
                               onClick={() => setEditingCommentId(null)}
-                              className="bg-white/10 hover:bg-white/20 text-ink text-[10px] font-bold py-1.5 px-3 rounded-lg transition-all"
+                              className="bg-ink/10 hover:bg-ink/20 text-ink text-[10px] font-bold py-1.5 px-3 rounded-lg transition-all"
                             >
                               Отказ
                             </button>
@@ -538,7 +540,7 @@ export const ArticleDetail = () => {
 
   if (loading) return (
     <div className="min-h-screen bg-night flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-cyan border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
@@ -564,13 +566,13 @@ export const ArticleDetail = () => {
           .bg-surface { background: transparent !important; }
           .border { border: none !important; }
         }
-        .article-content h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 1.5rem; color: white; line-height: 1.2; letter-spacing: -0.02em; }
-        .article-content h2 { font-size: 1.8rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; color: white; line-height: 1.3; }
-        .article-content h3 { font-size: 1.4rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; color: white; }
+        .article-content h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--color-ink); line-height: 1.2; letter-spacing: -0.02em; }
+        .article-content h2 { font-size: 1.8rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; color: var(--color-ink); line-height: 1.3; }
+        .article-content h3 { font-size: 1.4rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--color-ink); }
         .article-content p { 
           margin-bottom: 1.5rem; 
           line-height: 1.8; 
-          color: #C9CCD8; 
+          color: color-mix(in oklab, var(--color-ink) 82%, var(--color-night)); 
           text-align: justify;
           hyphens: auto;
           overflow-wrap: break-word;
@@ -578,14 +580,14 @@ export const ArticleDetail = () => {
         .article-content ul, .article-content ol { 
           margin-bottom: 1.5rem; 
           padding-left: 1.5rem; 
-          color: #C9CCD8; 
+          color: color-mix(in oklab, var(--color-ink) 82%, var(--color-night)); 
           line-height: 1.8;
           text-align: justify;
         }
         .article-content h1, .article-content h2, .article-content h3 { overflow-wrap: break-word; }
         .article-content ul { list-style-type: disc; }
         .article-content ol { list-style-type: decimal; }
-        .article-content a { color: #4FD1E8; text-decoration: underline; }
+        .article-content a { color: var(--color-cyan); text-decoration: underline; }
         .article-content .ql-size-8 { font-size: 8px; }
         .article-content .ql-size-9 { font-size: 9px; }
         .article-content .ql-size-10 { font-size: 10px; }
@@ -695,7 +697,7 @@ export const ArticleDetail = () => {
               <div className="flex items-center gap-4">
                 <button 
                   onClick={() => handleVote('like', article.id)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-surface border border-line hover:border-cyan/50 hover:bg-cyan-500/5 transition-all text-muted hover:text-cyan"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-surface border border-line hover:border-cyan/50 hover:bg-cyan/5 transition-all text-muted hover:text-cyan"
                 >
                   <ThumbsUp size={18} />
                   <span className="font-bold">{article.likes}</span>

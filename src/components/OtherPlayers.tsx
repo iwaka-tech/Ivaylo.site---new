@@ -7,7 +7,18 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
+import { useTheme } from '../lib/theme';
 import { Trail } from '@react-three/drei';
+
+function Glow({ color }: { color: string }) {
+  const light = useTheme((state) => state.theme.light);
+  return (
+    <mesh>
+      <sphereGeometry args={[0.6, 32, 32]} />
+      <meshBasicMaterial color={color} transparent opacity={0.2} blending={light ? THREE.NormalBlending : THREE.AdditiveBlending} depthWrite={false} />
+    </mesh>
+  );
+}
 
 function PlayerCursor({ position, color }: { position: THREE.Vector3; color: string }) {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -32,11 +43,7 @@ function PlayerCursor({ position, color }: { position: THREE.Vector3; color: str
       <mesh ref={meshRef} position={position}>
         <sphereGeometry args={[0.2, 32, 32]} />
         <meshBasicMaterial color={color} transparent opacity={0.8} />
-        {/* Outer glow */}
-        <mesh>
-          <sphereGeometry args={[0.6, 32, 32]} />
-          <meshBasicMaterial color={color} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
+        <Glow color={color} />
       </mesh>
     </Trail>
   );
@@ -66,10 +73,7 @@ export function LocalCursor({ mousePosRef }: { mousePosRef: React.MutableRefObje
       <mesh ref={meshRef}>
         <sphereGeometry args={[0.2, 32, 32]} />
         <meshBasicMaterial color={myColor} transparent opacity={0.8} />
-        <mesh>
-          <sphereGeometry args={[0.6, 32, 32]} />
-          <meshBasicMaterial color={myColor} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
+        <Glow color={myColor} />
       </mesh>
     </Trail>
   );

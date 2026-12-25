@@ -4,12 +4,14 @@
 */
 
 import React, { useEffect, Suspense, lazy } from 'react';
+import { syncBrowserColor } from './lib/theme';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useGameStore } from './store/useGameStore';
 import { Navbar } from './components/Navbar';
 import { Home } from './pages/Home';
 import { Blog } from './pages/Blog';
 import { Useful } from './pages/Useful';
+import { Games } from './pages/Games';
 import { Login } from './pages/Login';
 import { ArticleDetail } from './pages/ArticleDetail';
 import { NotFound } from './pages/NotFound';
@@ -19,6 +21,8 @@ const Admin = lazy(() => import('./pages/Admin').then(module => ({ default: modu
 export default function App() {
   const connect = useGameStore((state) => state.connect);
   const disconnect = useGameStore((state) => state.disconnect);
+
+  useEffect(syncBrowserColor, []);
 
   useEffect(() => {
     connect();
@@ -36,8 +40,10 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/useful" element={<Useful />} />
+            <Route path="/games" element={<Games />} />
+            <Route path="/games/:id" element={<Games />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/admin" element={<Admin />} />
+            <Route path="/admin" element={<div data-theme="cosmos" className="text-ink font-sans"><Admin /></div>} />
             <Route path="/article/:id" element={<ArticleDetail />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

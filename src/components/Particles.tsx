@@ -22,7 +22,14 @@ interface Particle {
   life: number;
 }
 
-export function Particles({ mousePosRef }: { mousePosRef: React.MutableRefObject<THREE.Vector3 | null> }) {
+interface Props {
+  mousePosRef: React.MutableRefObject<THREE.Vector3 | null>;
+  /** The colour particles fade to */
+  ember: string;
+  light: boolean;
+}
+
+export function Particles({ mousePosRef, ember, light }: Props) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   
   const particleTexture = useMemo(() => {
@@ -120,7 +127,7 @@ export function Particles({ mousePosRef }: { mousePosRef: React.MutableRefObject
     const forces = Object.values(forceFields);
     const up = new THREE.Vector3(0, 1, 0);
     const quaternion = new THREE.Quaternion();
-    const emberColor = new THREE.Color('#ff3300');
+    const emberColor = new THREE.Color(ember);
     const whiteColor = new THREE.Color('#ffffff');
 
     for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -214,7 +221,7 @@ export function Particles({ mousePosRef }: { mousePosRef: React.MutableRefObject
         map={particleTexture}
         transparent 
         opacity={0.8} 
-        blending={THREE.AdditiveBlending}
+        blending={light ? THREE.NormalBlending : THREE.AdditiveBlending}
         depthWrite={false}
       />
     </instancedMesh>

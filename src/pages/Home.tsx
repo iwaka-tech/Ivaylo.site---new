@@ -4,6 +4,8 @@ import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, MessageSquare, Instagram, Facebook, MousePointer2 } from 'lucide-react';
 import { Article, fetchArticles } from '../lib/articles';
 import { ArticleCard } from '../components/ArticleCard';
+import { GameCard } from '../components/GameCard';
+import { games } from '../games';
 import { DISCORD_URL } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 
@@ -60,7 +62,7 @@ export const Home = () => {
       {/* HERO */}
       <section className="relative min-h-[92svh] flex items-center overflow-hidden">
         <div className="absolute inset-0" aria-hidden>
-          <div className="absolute inset-0 bg-[radial-gradient(60%_70%_at_75%_40%,rgba(79,209,232,0.16),rgba(139,124,246,0.08)_45%,transparent_75%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(60%_70%_at_75%_40%,color-mix(in_oklab,var(--color-cyan)_16%,transparent),color-mix(in_oklab,var(--color-violet)_8%,transparent)_45%,transparent_75%)]" />
           {showCanvas && (
             <Suspense fallback={null}>
               <CosmicCanvas />
@@ -88,7 +90,7 @@ export const Home = () => {
               <Link to="/blog" className="inline-flex items-center justify-center gap-2.5 rounded-full bg-cyan text-night font-medium px-6 py-3.5 hover:brightness-110 transition">
                 Към блога <ArrowRight size={16} />
               </Link>
-              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2.5 rounded-full border border-line font-medium px-6 py-3.5 hover:border-white/25 transition-colors">
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2.5 rounded-full border border-line font-medium px-6 py-3.5 hover:border-ink/25 transition-colors">
                 Влез в Discord <ArrowRight size={16} />
               </a>
             </div>
@@ -119,10 +121,18 @@ export const Home = () => {
         </Link>
       </section>
 
+      {/* GAMES */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 pb-16 md:pb-20">
+        <SectionHead eyebrow="02 — Игри" title="Почивка за пет минути" link={{ to: '/games', label: 'Всички игри' }} />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {games.map((game) => <GameCard key={game.id} game={game} />)}
+        </div>
+      </section>
+
       {/* USEFUL + CONTACTS */}
       <section className="mx-auto max-w-7xl px-5 md:px-10 pb-24 grid lg:grid-cols-2 gap-5">
         <div className="card rounded-3xl p-7 md:p-9 flex flex-col gap-5 min-w-0">
-          <span className="eyebrow">02 — Полезно</span>
+          <span className="eyebrow">03 — Полезно</span>
           <h2 className="font-display font-medium text-2xl tracking-tight">Инструменти и ресурси</h2>
           <ul className="flex flex-col">
             {(useful ?? []).map((a) => (
@@ -145,8 +155,8 @@ export const Home = () => {
           </Link>
         </div>
 
-        <div id="contacts" className="min-w-0 scroll-mt-24 rounded-3xl border border-line p-7 md:p-9 flex flex-col gap-4 bg-[linear-gradient(150deg,#1F1C38_0%,#0F111C_100%)]">
-          <span className="eyebrow">03 — Контакти</span>
+        <div id="contacts" className="min-w-0 scroll-mt-24 rounded-3xl border border-line p-7 md:p-9 flex flex-col gap-4 bg-[linear-gradient(150deg,color-mix(in_oklab,var(--color-violet)_18%,var(--color-surface))_0%,var(--color-surface)_100%)]">
+          <span className="eyebrow">04 — Контакти</span>
           <h2 className="font-display font-medium text-2xl tracking-tight mb-1">Къде да ме намериш</h2>
           {contacts.map(({ name, desc, url, icon: Icon }) => (
             <a
@@ -154,7 +164,7 @@ export const Home = () => {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl bg-surface border border-line px-5 py-4 hover:border-white/20 transition-colors"
+              className="group flex items-center gap-4 rounded-2xl bg-surface border border-line px-5 py-4 hover:border-ink/20 transition-colors"
             >
               <span className="size-11 shrink-0 rounded-xl bg-raised flex items-center justify-center">
                 <Icon size={20} className="text-cyan" />

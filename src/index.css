@@ -18,7 +18,7 @@
 }
 
 @layer base {
-  html { background: var(--color-night); color-scheme: dark; }
+  html { background: var(--color-night); }
   body { @apply bg-night text-ink font-sans antialiased; }
   ::selection { background: color-mix(in oklab, var(--color-cyan) 30%, transparent); }
   :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; border-radius: 8px; }
@@ -40,9 +40,115 @@
 }
 
 @utility cover-fallback {
-  background: linear-gradient(135deg, #4D40B3 0%, #14809E 100%);
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--color-violet) 65%, black), color-mix(in oklab, var(--color-cyan) 60%, black));
 }
 
 /* Unbounded's Bulgarian (locl) glyph forms read like Latin letters at display
    sizes (т→m, д→g); keep the standard Cyrillic shapes for headings. */
 .font-display { font-feature-settings: "locl" 0; font-variant-ligatures: common-ligatures; }
+
+/* Themes. "cyan" is the accent and "gold" the small labels, whatever their colour.
+   The first block repeats the defaults, so a part of the page can keep them (the admin panel, swatches). */
+:root, [data-theme="cosmos"] {
+  --color-night: #07080F;
+  --color-surface: #10121C;
+  --color-raised: #181B28;
+  --color-line: #232737;
+  --color-ink: #EEF0F6;
+  --color-muted: #8B90A6;
+  --color-faint: #5A5F75;
+  --color-cyan: #4FD1E8;
+  --color-gold: #E2B45C;
+  --color-violet: #8B7CF6;
+  --ember: #FF3300;
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Onest", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: dark;
+}
+[data-theme="aurora"] {
+  --color-night: #050F12;
+  --color-surface: #0B1A1D;
+  --color-raised: #12272B;
+  --color-line: #1D383C;
+  --color-ink: #EAF7F3;
+  --color-muted: #8BA8A4;
+  --color-faint: #577370;
+  --color-cyan: #5BE3A5;
+  --color-gold: #B79CFF;
+  --color-violet: #4AA8E8;
+  --ember: #2F7BFF;
+}
+[data-theme="thrace"] {
+  --color-night: #120A0C;
+  --color-surface: #1D1114;
+  --color-raised: #291A1D;
+  --color-line: #3F282C;
+  --color-ink: #F8EFE2;
+  --color-muted: #B39E94;
+  --color-faint: #7D6A63;
+  --color-cyan: #E8B84A;
+  --color-gold: #E5805F;
+  --color-violet: #A33A4B;
+  --ember: #B3202C;
+}
+[data-theme="sunset"] {
+  --color-night: #120A1A;
+  --color-surface: #1D1128;
+  --color-raised: #2A1A38;
+  --color-line: #3D2950;
+  --color-ink: #FBEFF6;
+  --color-muted: #AD97B8;
+  --color-faint: #77637F;
+  --color-cyan: #FF8F6B;
+  --color-gold: #F7C65D;
+  --color-violet: #D857A8;
+  --ember: #D81E8C;
+}
+[data-theme="terminal"] {
+  --color-night: #050805;
+  --color-surface: #0A110B;
+  --color-raised: #111C13;
+  --color-line: #1F3322;
+  --color-ink: #D6FFDB;
+  --color-muted: #7FB388;
+  --color-faint: #4F7557;
+  --color-cyan: #4DFF7A;
+  --color-gold: #FFC247;
+  --color-violet: #2E9E6B;
+  --ember: #0B8A2A;
+  --font-sans: var(--font-mono);
+  --font-display: var(--font-mono);
+}
+[data-theme="day"] {
+  --color-night: #F6F4EE;
+  --color-surface: #FFFFFF;
+  --color-raised: #ECE9E0;
+  --color-line: #DDD8CC;
+  --color-ink: #1B1D2A;
+  --color-muted: #5C6073;
+  --color-faint: #7E8294;
+  --color-cyan: #0B6E86;
+  --color-gold: #8A5A0B;
+  --color-violet: #6A55D9;
+  --ember: #E2542B;
+  color-scheme: light;
+}
+
+/* Scan lines of an old monitor */
+html[data-theme="terminal"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
+}
+
+/* White text set by hand in an article would disappear on a light page */
+html[data-theme="day"] .article-content [style*="color: rgb(255, 255, 255)"],
+html[data-theme="day"] .article-content [style*="color: white"] { color: inherit !important; }
+
+.game-pop { animation: game-pop 160ms ease-out; }
+@keyframes game-pop { from { transform: scale(0.8); } 60% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .game-pop { animation: none; } }
