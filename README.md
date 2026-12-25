@@ -9,6 +9,7 @@ A personal website and blog with an animated 3D "cosmic" background, a live mult
 - **Blog**: articles with media, comments and up/down votes
 - **Themes**: six colour themes, one of them light; the colours are in `src/index.css`, the list in `src/lib/theme.ts`
 - **Mini-games**: an arcade, a daily word, 2048 in space and a memory game in `src/games`; best results stay in the visitor's browser
+- **Games from other sites**: iDev.Games and Lichess, loaded only after a click; to add one, add an entry in `src/games/external.ts`
 - **Admin panel**: login with a hashed password (bcrypt) and cookie sessions; create, edit and delete articles; upload images and video to Cloudinary
 - **Database**: Cloudflare D1 (SQLite), with a local copy for development
 

@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { SITE_NAME } from '../../site.config';
+import { ExternalGames } from '../components/ExternalGames';
 import { Footer } from '../components/Footer';
 import { GameCard } from '../components/GameCard';
 import { games } from '../games';
@@ -15,7 +16,7 @@ export const Games = () => {
   useEffect(() => {
     if (missing) return;
     const before = document.title;
-    document.title = `${game?.title ?? 'Мини-игри'} | ${SITE_NAME}`;
+    document.title = `${game?.title ?? 'Игри'} | ${SITE_NAME}`;
     window.scrollTo(0, 0);
     return () => { document.title = before; };
   }, [game, missing]);
@@ -39,13 +40,16 @@ export const Games = () => {
         ) : (
           <>
             <header className="flex flex-col gap-5 mb-10 md:mb-12">
-              <span className="eyebrow">Мини-игри</span>
+              <span className="eyebrow">Игри</span>
               <h1 className="font-display font-semibold text-4xl md:text-[64px] leading-[1.06] tracking-[-0.03em] max-w-4xl">Почивка за пет минути</h1>
-              <p className="text-muted text-lg">Рекордите се пазят само в твоя браузър.</p>
+              <p className="text-muted text-lg">Няколко мини-игри, направени за сайта, и още от iDev.Games и Lichess.</p>
             </header>
+            <h2 className="font-display font-medium text-2xl tracking-tight mb-6">Направени тук</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {games.map((g) => <GameCard key={g.id} game={g} />)}
             </div>
+            <p className="text-muted text-sm mt-4">Рекордите в тези игри се пазят само в твоя браузър.</p>
+            <ExternalGames />
           </>
         )}
       </main>
