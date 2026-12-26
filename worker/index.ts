@@ -5,6 +5,7 @@ import type { Env } from './env';
 import { GAME_IDS } from '../src/games/ids';
 import { MAX_CHAT_NAME, MAX_CHAT_TEXT } from '../src/lib/chat';
 import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH } from './discord';
+import { renderPage } from './pages';
 import { getUsage } from './usage';
 
 export { ChatRoom } from './chat';
@@ -67,7 +68,12 @@ app.onError((err, c) => {
   console.error(err);
   return c.json({ error: 'Internal server error' }, 500);
 });
-app.notFound((c) => c.json({ error: 'Not found' }, 404));
+app.notFound((c) => {
+  const { pathname } = new URL(c.req.url);
+  if (pathname.startsWith('/api/') || !['GET', 'HEAD'].includes(c.req.method)) return c.json({ error: 'Not found' }, 404);
+  if (/\.\w+$/.test(pathname)) return c.text('Not found', 404); // a missing file
+  return renderPage(c.env, new URL(c.req.url));
+});
 
 app.use(async (c, next) => {
   await next();

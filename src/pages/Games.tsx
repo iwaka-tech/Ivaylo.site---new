@@ -1,7 +1,6 @@
 import React, { Suspense, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { TAB_NAME } from '../../site.config';
 import { ExternalGames } from '../components/ExternalGames';
 import { Footer } from '../components/Footer';
 import { GameCard } from '../components/GameCard';
@@ -14,11 +13,7 @@ export const Games = () => {
   const missing = !!id && !game;
 
   useEffect(() => {
-    if (missing) return;
-    const before = document.title;
-    document.title = `${game?.title ?? 'IvoStation'} | ${TAB_NAME}`;
-    window.scrollTo(0, 0);
-    return () => { document.title = before; };
+    if (!missing) window.scrollTo(0, 0);
   }, [game, missing]);
 
   if (missing) return <NotFound />;

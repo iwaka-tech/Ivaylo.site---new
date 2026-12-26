@@ -3,6 +3,7 @@ import type { Gate } from './gate';
 import type { LiveRoom } from './live';
 
 export interface Env {
+  ASSETS: Fetcher;
   DB: D1Database;
   LIVE: DurableObjectNamespace<LiveRoom>;
   CHAT: DurableObjectNamespace<ChatRoom>;

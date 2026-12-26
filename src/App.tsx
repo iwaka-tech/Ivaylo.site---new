@@ -4,8 +4,9 @@
 */
 
 import React, { useEffect, Suspense, lazy } from 'react';
+import { NOT_FOUND, pageMeta } from './lib/meta';
 import { syncBrowserColor } from './lib/theme';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { useGameStore } from './store/useGameStore';
 import { ChatWidget } from './components/ChatWidget';
 import { Navbar } from './components/Navbar';
@@ -18,6 +19,16 @@ import { ArticleDetail } from './pages/ArticleDetail';
 import { NotFound } from './pages/NotFound';
 
 const Admin = lazy(() => import('./pages/Admin').then(module => ({ default: module.Admin })));
+
+/** Keeps the browser tab's title right when moving between pages. An article sets its own. */
+const PageTitle = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const meta = pageMeta(pathname);
+    if (meta || !pathname.startsWith('/article/')) document.title = (meta ?? NOT_FOUND).title;
+  }, [pathname]);
+  return null;
+};
 
 export default function App() {
   const connect = useGameStore((state) => state.connect);
@@ -34,6 +45,7 @@ export default function App() {
 
   return (
     <Router>
+      <PageTitle />
       <div className="relative w-full min-h-screen bg-night text-ink font-sans">
         <Navbar />
         <Suspense fallback={<div className="min-h-screen bg-night flex items-center justify-center text-muted">Зареждане…</div>}>
