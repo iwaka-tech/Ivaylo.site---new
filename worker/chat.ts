@@ -81,8 +81,8 @@ export class ChatRoom extends DurableObject<Env> {
     return true;
   }
 
-  nameOf(token: string): string | null {
-    return this.sql.exec<{ name: string | null }>('SELECT name FROM conversations WHERE token = ?', token).toArray()[0]?.name ?? null;
+  sender(token: string): { id: string; name: string | null } | null {
+    return this.sql.exec<{ id: string; name: string | null }>('SELECT id, name FROM conversations WHERE token = ?', token).toArray()[0] ?? null;
   }
 
   seen(token?: string) {
@@ -96,7 +96,7 @@ export class ChatRoom extends DurableObject<Env> {
   }
 
   // ---- Admin ----
-  overview(): Omit<ChatOverview, 'notifies'> {
+  overview(): Omit<ChatOverview, 'notifies' | 'replies'> {
     const since = Date.now() - 7 * DAY_MS;
     const number = (query: string, value: number) => this.sql.exec<{ n: number }>(query, value).one().n;
     return {

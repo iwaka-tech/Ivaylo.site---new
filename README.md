@@ -10,7 +10,7 @@ A personal website and blog with an animated 3D "cosmic" background, a live mult
 - **Themes**: six colour themes, one of them light; the colours are in `src/index.css`, the list in `src/lib/theme.ts`
 - **Mini-games**: an arcade, a daily word, 2048 in space and a memory game in `src/games`; best results stay in the visitor's browser
 - **Games from other sites**: iDev.Games and Lichess, loaded only after a click; to add one, add an entry in `src/games/external.ts`
-- **Direct chat**: visitors write to the admin from any page and get the answer live or on their next visit; it can be turned off in the admin panel, which also shows how much it is used; new messages can also go to a Discord channel
+- **Direct chat**: visitors write to the admin from any page and get the answer live or on their next visit; it can be turned off in the admin panel, which also shows how much it is used; new messages can also go to a Discord channel and be answered from there
 - **Admin panel**: login with a hashed password (bcrypt) and cookie sessions; create, edit and delete articles; upload images and video to Cloudinary
 - **Database**: Cloudflare D1 (SQLite), with a local copy for development
 
@@ -36,6 +36,7 @@ npm run lint                     # type checks
 | `ADMIN_USER`, `ADMIN_PASSWORD` | yes | Admin login. The password works until you change it from the admin panel |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Cloudinary account for images and video |
 | `DISCORD_WEBHOOK_URL` | no | Webhook of a private Discord channel that gets new chat messages |
+| `DISCORD_BOT_TOKEN` | no | Token of a Discord bot, for answering from that channel. After adding it, press „Пробвай Discord“ in the admin panel: it connects the bot |
 
 The site's name and address are in `site.config.ts`.
 
@@ -78,7 +79,8 @@ npx wrangler d1 execute ivaylog --remote --command "DELETE FROM settings WHERE k
 | `GET/POST` | `/api/chat` | A visitor's own conversation |
 | `GET/PUT` | `/api/admin/chat` | All conversations and the chat's switch (admin) |
 | `GET/POST/DELETE` | `/api/admin/chat/:id` | One conversation (admin) |
-| `POST` | `/api/admin/discord-test` | Sends a test message to Discord and says why it failed (admin) |
+| `POST` | `/api/admin/discord-test` | Tests Discord, connects the bot and says what is wrong (admin) |
+| `POST` | `/api/discord` | Calls from Discord, signed by it: the answers |
 | `GET` | `/api/live` | WebSocket for the live visitors |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/robots.txt`, `/sitemap.xml` | SEO |

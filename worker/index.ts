@@ -4,7 +4,7 @@ import { SITE_URL } from '../site.config';
 import type { Env } from './env';
 import { GAME_IDS } from '../src/games/ids';
 import { MAX_CHAT_NAME, MAX_CHAT_TEXT } from '../src/lib/chat';
-import { hasDiscord, sendToDiscord } from './discord';
+import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH, sendToDiscord } from './discord';
 import { getUsage } from './usage';
 
 export { ChatRoom } from './chat';
@@ -330,8 +330,8 @@ app.post('/api/chat', rateLimit('chat', 10, 60), rateLimit('chat-day', 200, DAY)
   const token = chatToken(c) ?? crypto.randomUUID();
   if (!(await chat(c).send(token, name?.trim() || null, text))) return c.json({ error: 'Чатът е изключен в момента.' }, 403);
   cookie(c, 'chat_token', token, 365 * DAY);
-  const sender = await chat(c).nameOf(token);
-  c.executionCtx.waitUntil(sendToDiscord(c.env, sender, text).then((error) => error && console.error(error)));
+  const sender = await chat(c).sender(token);
+  if (sender) c.executionCtx.waitUntil(sendToDiscord(c.env, sender.id, sender.name, text).then((error) => error && console.error(error)));
   return c.json({ success: true });
 });
 
@@ -348,10 +348,17 @@ app.post('/api/chat/opened', rateLimit('chat-opened', 10, 60), async (c) => {
 app.get('/api/chat/live', requireSocket, (c) =>
   chat(c).fetch(new Request(`https://chat/?token=${encodeURIComponent(chatToken(c) ?? '')}`, c.req.raw)));
 
-app.get('/api/admin/chat', requireAdmin, async (c) => c.json({ ...(await chat(c).overview()), notifies: hasDiscord(c.env) }));
+app.get('/api/admin/chat', requireAdmin, async (c) => c.json({ ...(await chat(c).overview()), notifies: hasDiscord(c.env), replies: hasBot(c.env) }));
 app.post('/api/admin/discord-test', requireAdmin, async (c) => {
-  const error = await sendToDiscord(c.env, 'Проба', 'Известията от сайта работят.');
-  return error ? c.json({ error }, 502) : c.json({ success: true });
+  return c.json(await checkDiscord(c.env));
+});
+app.post(INTERACTIONS_PATH, async (c) => {
+  const answer = await answerDiscord(c.env, c.req.raw.headers, await c.req.text(), async (id, rawText) => {
+    const text = chatText(rawText);
+    if (!text) return 'Съобщението е празно.';
+    return (await chat(c).reply(id, text)) ? null : 'Разговорът вече не съществува.';
+  });
+  return answer ? c.json(answer) : c.json({ error: 'Invalid signature' }, 401);
 });
 app.put('/api/admin/chat', requireAdmin, async (c) => {
   const { enabled } = await body(c);

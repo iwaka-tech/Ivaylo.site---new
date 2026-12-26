@@ -31,6 +31,8 @@ export interface ChatOverview {
   enabled: boolean;
   /** Whether new messages are also sent to Discord */
   notifies: boolean;
+  /** Whether there is a bot, so they can be answered there */
+  replies: boolean;
   opens: number;
   started: number;
   received: number;

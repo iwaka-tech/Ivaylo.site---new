@@ -10,7 +10,7 @@ export const ChatPanel = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState('');
-  const [test, setTest] = useState<{ busy?: boolean; ok?: boolean; text: string } | null>(null);
+  const [test, setTest] = useState<{ busy?: boolean; ok?: boolean; text: string; invite?: string } | null>(null);
   const current = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -46,8 +46,11 @@ export const ChatPanel = () => {
   const testDiscord = async () => {
     setTest({ busy: true, text: 'Пращам…' });
     try {
-      await chatRequest('/api/admin/discord-test', 'POST');
-      setTest({ ok: true, text: 'Discord прие пробното съобщение. Виж канала на webhook-а.' });
+      const { error, replies, invite } = await chatRequest<{ error?: string; replies?: boolean; invite?: string }>('/api/admin/discord-test', 'POST');
+      setTest(error ? { text: error, invite } : {
+        ok: true,
+        text: replies ? 'Готово. Вече можеш да отговаряш от Discord.' : 'Discord прие пробното съобщение. Виж канала на webhook-а.',
+      });
     } catch (e) {
       setTest({ text: e instanceof TypeError ? 'Няма връзка със сайта. Опитай пак.' : (e as Error).message });
     }
@@ -81,12 +84,13 @@ export const ChatPanel = () => {
         <>
           <p className="text-sm text-gray-400 mt-1">
             Последните 7 дни: отваряния {chat.opens}, нови разговори {chat.started}, получени съобщения {chat.received}.
-            {chat.notifies ? ' Новите съобщения се пращат и в Discord.' : ' Известията в Discord не са настроени: липсва DISCORD_WEBHOOK_URL.'}
+            {chat.notifies ? (chat.replies ? ' Новите съобщения се пращат и в Discord.' : ' Новите съобщения се пращат и в Discord, но оттам не може да се отговаря: липсва DISCORD_BOT_TOKEN.') : ' Известията в Discord не са настроени: липсва DISCORD_WEBHOOK_URL.'}
             {!chat.enabled && ' Докато е изключен, посетителите не го виждат.'}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
             <button onClick={testDiscord} disabled={test?.busy} className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-sm text-gray-300 disabled:opacity-50">Пробвай Discord</button>
             <p role="status" className={`text-sm ${test?.ok ? 'text-green-400' : test?.busy ? 'text-gray-400' : 'text-red-400'}`}>{test?.text}</p>
+            {test?.invite && <a href={test.invite} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-400 underline underline-offset-4 py-2">Покани бота</a>}
           </div>
           {chat.conversations.length > 0 && (
             <div className="grid md:grid-cols-[18rem_1fr] gap-4 mt-5">
