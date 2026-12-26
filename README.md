@@ -11,7 +11,7 @@ A personal website and blog with an animated 3D "cosmic" background, a live mult
 - **Mini-games**: an arcade, a daily word, 2048 in space and a memory game in `src/games`; best results stay in the visitor's browser
 - **Games from other sites**: iDev.Games and Lichess, loaded only after a click; to add one, add an entry in `src/games/external.ts`
 - **Direct chat**: visitors write to the admin from any page and get the answer live or on their next visit; it can be turned off in the admin panel, which also shows how much it is used; new messages can also go to a Discord channel, where every visitor gets a thread, and be answered from there
-- **MCP server**: Claude can list, write and edit articles at `/api/mcp`; the key goes in the `Authorization: Bearer` or `x-api-key` header
+- **MCP server**: Claude can list, write and edit articles at `/api/mcp`; the key goes in the `Authorization: Bearer` or `x-api-key` header. Its `upload_media` tool shows an upload box in the chat (an MCP App), because Claude can't pass on files attached to a chat
 - **Admin panel**: login with a hashed password (bcrypt) and cookie sessions; create, edit and delete articles; upload images and video to Cloudinary
 - **Database**: Cloudflare D1 (SQLite), with a local copy for development
 
@@ -84,6 +84,7 @@ npx wrangler d1 execute ivaylog --remote --command "DELETE FROM settings WHERE k
 | `POST` | `/api/admin/discord-test` | Tests Discord, connects the bot and says what is wrong (admin) |
 | `POST` | `/api/discord` | Calls from Discord, signed by it: the answers |
 | `POST` | `/api/mcp` | MCP server for articles (needs `MCP_KEY`) |
+| `GET` | `/api/mcp/upload` | The upload box as a page, opened with a link from `upload_media` that works for an hour |
 | `GET` | `/api/live` | WebSocket for the live visitors |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/robots.txt`, `/sitemap.xml` | SEO |

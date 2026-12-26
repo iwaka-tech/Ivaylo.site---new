@@ -8,7 +8,7 @@ import { addArticle, changeArticle, parseArticle } from './articles';
 import { signUpload } from './cloudinary';
 import { digest, hex } from './crypto';
 import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH } from './discord';
-import { answerMcp, MCP_PATH } from './mcp';
+import { answerMcp, MCP_PATH, showUploadPage, UPLOAD_PATH } from './mcp';
 import { renderPage } from './pages';
 import { getUsage } from './usage';
 
@@ -182,6 +182,7 @@ app.delete('/api/articles/:id', requireAdmin, async (c) => {
 });
 
 app.all(MCP_PATH, (c) => answerMcp(c.env, c.req.raw));
+app.get(UPLOAD_PATH, (c) => showUploadPage(c.env, new URL(c.req.url)));
 
 // ---- Comments ----
 /** The visitor's comment token. Old cookies may hold the words "undefined" or "null". */

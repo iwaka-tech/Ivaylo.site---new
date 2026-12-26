@@ -12,6 +12,42 @@ export async function signUpload(env: Env) {
   return { cloudName, apiKey, timestamp, folder: UPLOAD_FOLDER, signature };
 }
 
+// Formats the site can show. HEIC and MOV are turned into JPG and MP4 by webUrl
+const FORMATS = 'jpg,jpeg,png,gif,webp,avif,heic,heif,mp4,webm,mov,avi,mkv,mp3,wav,ogg,m4a,aac,flac';
+
+/** Everything a browser or curl needs for sending files to Cloudinary for the next hour. */
+export interface SignedUpload {
+  url: string;
+  fields: Record<string, string | number>;
+}
+
+export async function signMediaUpload(env: Env): Promise<SignedUpload | null> {
+  const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: secret } = env;
+  if (!cloudName || !apiKey || !secret) return null;
+  const timestamp = Math.floor(Date.now() / 1000);
+  // Signed in alphabetical order, as Cloudinary wants
+  const signature = await digest('SHA-1', `allowed_formats=${FORMATS}&folder=${UPLOAD_FOLDER}&timestamp=${timestamp}${secret}`);
+  return {
+    url: `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+    fields: { allowed_formats: FORMATS, api_key: apiKey, folder: UPLOAD_FOLDER, signature, timestamp },
+  };
+}
+
+const isOurs = (env: Env, url: string) =>
+  !!env.CLOUDINARY_CLOUD_NAME && url.startsWith(`https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/`);
+
+/** One of our files in a format that every browser shows; any other address as it is. */
+export const webUrl = (env: Env, url: string) =>
+  isOurs(env, url) ? url.replace(/\.(heic|heif)$/i, '.jpg').replace(/\.(mov|avi|mkv)$/i, '.mp4') : url;
+
+/** A file that is already in our Cloudinary, or null for any other address. */
+export const ownMedia = (env: Env, url: string) => {
+  const kind = isOurs(env, url) && url.match(/^https:\/\/[^/]+\/[^/]+\/(image|video)\/upload\//)?.[1];
+  if (!kind) return null;
+  const media_type = kind === 'image' ? 'image' : /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(url) ? 'audio' : 'video';
+  return { media_url: webUrl(env, url), media_type };
+};
+
 /** Copies a file from a public address to Cloudinary. Returns an error message or the new file. */
 export async function uploadFromUrl(env: Env, url: string): Promise<{ media_url: string; media_type: string } | string> {
   if (URL.parse(url)?.protocol !== 'https:') return 'Адресът на файла трябва да започва с https://.';
