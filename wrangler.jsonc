@@ -9,7 +9,7 @@
   "assets": {
     "not_found_handling": "single-page-application",
     // Everything else is served as a static file without running the worker
-    "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml"]
+    "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml", "/googlee969e16ff6e4d479.html"]
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "ivaylog", "database_id": "0e5d791a-8521-414d-8ab4-3b28da1c9f44", "migrations_dir": "migrations" }

@@ -382,6 +382,10 @@ app.delete('/api/admin/chat/:id', requireAdmin, async (c) => {
 app.get('/robots.txt', (c) =>
   c.text(`User-agent: *\nDisallow: /admin\nDisallow: /login\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`));
 
+// Proves to Google Search Console who owns the site; it must stay. A static .html file would be redirected.
+const GOOGLE_FILE = 'googlee969e16ff6e4d479.html';
+app.get(`/${GOOGLE_FILE}`, (c) => c.html(`google-site-verification: ${GOOGLE_FILE}`));
+
 app.get('/sitemap.xml', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT id, created_at FROM articles ORDER BY created_at DESC').all<{ id: string; created_at: string }>();
   const urls = [
