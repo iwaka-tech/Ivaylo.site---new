@@ -17,9 +17,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "LIVE", "class_name": "LiveRoom" },
-      { "name": "GATE", "class_name": "Gate" }
+      { "name": "GATE", "class_name": "Gate" },
+      { "name": "CHAT", "class_name": "ChatRoom" }
     ]
   },
   // Free plan: only SQLite-backed Durable Objects
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoom", "Gate"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LiveRoom", "Gate"] },
+    { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }
+  ]
 }

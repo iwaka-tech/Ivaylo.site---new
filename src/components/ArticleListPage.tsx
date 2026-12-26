@@ -49,7 +49,7 @@ export function ArticleListPage({ category, eyebrow, title, tags, emptyText, per
             {eyebrow}
             {articles && articles.length > 0 && ` · ${articles.length} ${articles.length === 1 ? 'статия' : 'статии'}`}
           </span>
-          <h1 className="font-display font-semibold text-4xl md:text-[64px] leading-[1.06] tracking-[-0.03em] max-w-4xl">{title}</h1>
+          <h1 className={`font-display font-semibold tracking-[-0.03em] max-w-4xl ${title.length > 60 ? 'text-2xl md:text-4xl leading-[1.2]' : 'text-4xl md:text-[64px] leading-[1.06]'}`}>{title}</h1>
           <div className="flex flex-wrap gap-2.5 pt-1" role="group" aria-label="Филтър по категория">
             <button className={chip(tag === null)} onClick={() => pick(null)} aria-pressed={tag === null}>Всички</button>
             {tags.map((t) => (

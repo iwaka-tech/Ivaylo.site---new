@@ -49,7 +49,7 @@ export const Hud = ({ stats, onRestart, restartLabel = 'Отначало' }: {
 /** Covers the board before the start and after the end of a game. */
 export const Overlay = ({ title, text, action, onAction }: { title: string; text?: string; action: string; onAction: () => void }) => (
   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-6 text-center bg-night/80 rounded-[inherit]">
-    <p role="status" className="font-display font-medium text-2xl">{title}</p>
+    <p role="status" className="font-display font-medium text-2xl max-w-lg">{title}</p>
     {text && <p className="text-muted max-w-sm">{text}</p>}
     <button autoFocus onClick={onAction} className="mt-2 rounded-full bg-cyan text-night font-medium px-6 py-3 hover:brightness-110 transition">
       {action}

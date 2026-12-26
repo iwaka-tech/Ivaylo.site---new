@@ -5,7 +5,7 @@ export const Blog = () => (
   <ArticleListPage
     category="blog"
     eyebrow="Блог"
-    title="Мисли, истории и технологични открития"
+    title="Охооо"
     tags={['Преживявания', 'Мнения', 'Творби', 'Други']}
     emptyText="Все още няма статии тук."
   />

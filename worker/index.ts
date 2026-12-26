@@ -3,8 +3,10 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { SITE_URL } from '../site.config';
 import type { Env } from './env';
 import { GAME_IDS } from '../src/games/ids';
+import { MAX_CHAT_NAME, MAX_CHAT_TEXT } from '../src/lib/chat';
 import { getUsage } from './usage';
 
+export { ChatRoom } from './chat';
 export { Gate } from './gate';
 export { LiveRoom } from './live';
 
@@ -22,6 +24,7 @@ const cookie = (c: Ctx, name: string, value: string, maxAge: number) =>
   setCookie(c, name, value, { httpOnly: true, maxAge, sameSite: 'Lax', path: '/', secure: new URL(c.req.url).protocol === 'https:' });
 
 const gate = (c: Ctx) => c.env.GATE.get(c.env.GATE.idFromName('main'));
+const chat = (c: Ctx) => c.env.CHAT.get(c.env.CHAT.idFromName('main'));
 const live = (c: Ctx) => c.env.LIVE.get(c.env.LIVE.idFromName('main'));
 
 /** The JSON body, or an empty object when it is missing, broken or not an object. */
@@ -71,12 +74,14 @@ app.use(async (c, next) => {
 });
 
 // ---- Live layer ----
-app.get('/api/live', (c) => {
+const requireSocket: MiddlewareHandler<App> = async (c, next) => {
   if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') return c.text('Expected WebSocket', 426);
   const origin = c.req.header('origin');
   if (origin && URL.parse(origin)?.host !== new URL(c.req.url).host) return c.text('Forbidden', 403);
-  return live(c).fetch(c.req.raw);
-});
+  await next();
+};
+
+app.get('/api/live', requireSocket, (c) => live(c).fetch(c.req.raw));
 
 app.get('/api/health', async (c) => c.json({ status: 'ok', players: await live(c).count() }));
 
@@ -303,6 +308,62 @@ const vote = async (c: Ctx, table: 'articles' | 'comments', id: string) => {
 };
 app.post('/api/articles/:id/vote', rateLimit('vote', 30, 60), (c) => vote(c, 'articles', c.req.param('id')));
 app.post('/api/comments/:id/vote', rateLimit('vote', 30, 60), (c) => vote(c, 'comments', c.req.param('id')));
+
+// ---- Direct chat ----
+// A visitor's conversation belongs to the random token in their cookie.
+const chatToken = (c: Ctx) => getCookie(c, 'chat_token');
+const chatText = (value: unknown) => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return text && text.length <= MAX_CHAT_TEXT ? text : null;
+};
+const badChatText = (c: Ctx) => c.json({ error: `Съобщението трябва да е между 1 и ${MAX_CHAT_TEXT} знака.` }, 400);
+
+app.get('/api/chat', async (c) => c.json(await chat(c).visitor(chatToken(c))));
+
+app.post('/api/chat', rateLimit('chat', 10, 60), rateLimit('chat-day', 200, DAY), async (c) => {
+  const { text: rawText, name } = await body(c);
+  const text = chatText(rawText);
+  if (!text) return badChatText(c);
+  if (name && (typeof name !== 'string' || name.length > MAX_CHAT_NAME)) return c.json({ error: 'Името е твърде дълго.' }, 400);
+
+  const token = chatToken(c) ?? crypto.randomUUID();
+  if (!(await chat(c).send(token, name?.trim() || null, text))) return c.json({ error: 'Чатът е изключен в момента.' }, 403);
+  cookie(c, 'chat_token', token, 365 * DAY);
+  return c.json({ success: true });
+});
+
+app.post('/api/chat/seen', async (c) => {
+  await chat(c).seen(chatToken(c));
+  return c.json({ success: true });
+});
+
+app.post('/api/chat/opened', rateLimit('chat-opened', 10, 60), async (c) => {
+  if (!(await isAdmin(c))) await chat(c).opened();
+  return c.json({ success: true });
+});
+
+app.get('/api/chat/live', requireSocket, (c) =>
+  chat(c).fetch(new Request(`https://chat/?token=${encodeURIComponent(chatToken(c) ?? '')}`, c.req.raw)));
+
+app.get('/api/admin/chat', requireAdmin, async (c) => c.json(await chat(c).overview()));
+app.put('/api/admin/chat', requireAdmin, async (c) => {
+  const { enabled } = await body(c);
+  if (typeof enabled !== 'boolean') return c.json({ error: 'Invalid value' }, 400);
+  await chat(c).setEnabled(enabled);
+  return c.json({ success: true });
+});
+app.get('/api/admin/chat/live', requireAdmin, requireSocket, (c) => chat(c).fetch(new Request('https://chat/?admin', c.req.raw)));
+app.get('/api/admin/chat/:id', requireAdmin, async (c) => c.json(await chat(c).read(c.req.param('id'))));
+app.post('/api/admin/chat/:id', requireAdmin, async (c) => {
+  const text = chatText((await body(c)).text);
+  if (!text) return badChatText(c);
+  if (!(await chat(c).reply(c.req.param('id'), text))) return c.json({ error: 'Разговорът вече не съществува.' }, 404);
+  return c.json({ success: true });
+});
+app.delete('/api/admin/chat/:id', requireAdmin, async (c) => {
+  await chat(c).remove(c.req.param('id'));
+  return c.json({ success: true });
+});
 
 // ---- SEO ----
 app.get('/robots.txt', (c) =>

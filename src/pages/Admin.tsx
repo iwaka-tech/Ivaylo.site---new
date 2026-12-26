@@ -9,6 +9,7 @@ import 'react-quill-new/dist/quill.snow.css';
 if (typeof window !== 'undefined') (window as any).Quill = Quill;
 import { useGameStore } from '../store/useGameStore';
 import { uploadMedia } from '../lib/upload';
+import { ChatPanel } from '../components/ChatPanel';
 import { UsagePanel } from '../components/UsagePanel';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 
@@ -125,7 +126,7 @@ export const Admin = () => {
       }
     } catch (err) {
       console.error(err);
-      setError(err instanceof Error && err.name === 'UploadError' ? err.message : 'Мрежова грешка. Моля, опитайте отново.');
+      setError(err instanceof Error && err.name === 'UploadError' ? err.message : 'Оппа, еском пак имат смущение, пробвай пак');
     } finally {
       setUploading(false);
     }
@@ -371,7 +372,7 @@ export const Admin = () => {
           <div className="w-full md:w-auto">
             <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">Админ Панел</h1>
             <div className="flex flex-wrap items-center gap-4 mt-2">
-              <p className="text-gray-500 text-sm">Управлявайте съдържанието на сайта си.</p>
+              <p className="text-gray-500 text-sm">Направи нещо ново де</p>
               <div className="flex items-center gap-2 bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20">
                 <Users size={14} className="text-cyan-400" />
                 <span className="text-[10px] font-medium text-cyan-400 uppercase tracking-wider">{playerCount} Онлайн</span>
@@ -397,6 +398,7 @@ export const Admin = () => {
         </div>
 
         <UsagePanel />
+        {authenticated && <ChatPanel />}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10">
           {/* Create/Edit Form */}
@@ -553,7 +555,7 @@ export const Admin = () => {
                         </div>
                       ) : (
                         <div className="text-gray-500 text-sm">
-                          Кликнете за избор на файл
+                          Качи файлче
                         </div>
                       )}
                     </div>
@@ -704,7 +706,7 @@ export const Admin = () => {
                 <AlertTriangle size={32} className="text-red-500" />
               </div>
               <h3 className="text-xl font-bold text-white mb-2">Изтриване на статия?</h3>
-              <p className="text-gray-400 text-sm mb-8">Това действие е необратимо. Сигурни ли сте?</p>
+              <p className="text-gray-400 text-sm mb-8">Сигурен ли си, братле?</p>
               <div className="flex gap-3">
                 <button 
                   onClick={confirmDelete}

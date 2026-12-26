@@ -10,6 +10,7 @@ A personal website and blog with an animated 3D "cosmic" background, a live mult
 - **Themes**: six colour themes, one of them light; the colours are in `src/index.css`, the list in `src/lib/theme.ts`
 - **Mini-games**: an arcade, a daily word, 2048 in space and a memory game in `src/games`; best results stay in the visitor's browser
 - **Games from other sites**: iDev.Games and Lichess, loaded only after a click; to add one, add an entry in `src/games/external.ts`
+- **Direct chat**: visitors write to the admin from any page and get the answer live or on their next visit; it is off until it is turned on in the admin panel, which also shows how much it is used
 - **Admin panel**: login with a hashed password (bcrypt) and cookie sessions; create, edit and delete articles; upload images and video to Cloudinary
 - **Database**: Cloudflare D1 (SQLite), with a local copy for development
 
@@ -73,6 +74,9 @@ npx wrangler d1 execute ivaylog --remote --command "DELETE FROM settings WHERE k
 | `POST` | `/api/articles/:id/vote`, `/api/comments/:id/vote` | Vote |
 | `POST` | `/api/upload-signature` | Signature for a direct upload to Cloudinary (admin) |
 | `POST` | `/api/login`, `/api/logout` | Admin session |
+| `GET/POST` | `/api/chat` | A visitor's own conversation |
+| `GET/PUT` | `/api/admin/chat` | All conversations and the chat's switch (admin) |
+| `GET/POST/DELETE` | `/api/admin/chat/:id` | One conversation (admin) |
 | `GET` | `/api/live` | WebSocket for the live visitors |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/robots.txt`, `/sitemap.xml` | SEO |

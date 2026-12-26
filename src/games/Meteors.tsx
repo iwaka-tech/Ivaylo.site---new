@@ -270,7 +270,7 @@ export default function Meteors() {
       <Hud stats={[['Точки', score], ['Рекорд', best ?? 0]]} />
       <div className="relative card overflow-hidden h-[min(68svh,560px)]">
         <canvas ref={canvasRef} className="block w-full h-full touch-none" role="img" aria-label="Игрално поле: кораб, метеорити и звезди" />
-        {run === 0 && <Overlay title="Готов за полет?" action="Старт" onAction={start} />}
+        {run === 0 && <Overlay title="Нямам стюардеса за съжаление, ако си такава, какво чакаш, коте ;)" action="Старт" onAction={start} />}
         {over && <Overlay title={`${score} точки`} text={score > 0 && score === best ? 'Това е рекордът ти.' : `Рекордът ти е ${best ?? 0}.`} action="Още веднъж" onAction={start} />}
       </div>
     </div>

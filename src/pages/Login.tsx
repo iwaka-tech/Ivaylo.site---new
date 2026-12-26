@@ -57,7 +57,7 @@ export const Login = () => {
               {success ? 'Успешен вход!' : 'Вход в панела'}
             </h1>
             <p className="text-muted mt-2">
-              {success ? 'Пренасочване към админ панела...' : 'Само за администратор'}
+              {success ? 'Айде шефе, ти си наред' : 'Само за администратор'}
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-surface border border-line rounded-2xl py-4 pl-12 pr-4 text-ink focus:outline-none focus:border-cyan/50 transition-all"
-                  placeholder="Въведете парола..."
+                  placeholder="Паролка"
                   required
                   disabled={success}
                 />

@@ -1,4 +1,4 @@
-import { SITE_NAME } from '../../site.config';
+import { TAB_NAME } from '../../site.config';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -63,7 +63,7 @@ export const ArticleDetail = () => {
       .then(res => (res.ok ? res.json() : null))
       .then(found => {
         setArticle(found);
-        if (found?.title) document.title = `${found.title} | ${SITE_NAME}`;
+        if (found?.title) document.title = `${found.title} | ${TAB_NAME}`;
       })
       .catch(() => setArticle(null))
       .finally(() => setLoading(false));
@@ -175,7 +175,7 @@ export const ArticleDetail = () => {
   };
 
   const handleDeleteComment = async (id: string) => {
-    if (!window.confirm('Сигурни ли сте, че искате да изтриете този коментар?')) return;
+    if (!window.confirm('Изтриеш ли го, отива там, където те праща баща ти, като му объркаш кафето')) return;
     try {
       const res = await fetch(`/api/user-comments/${id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -218,7 +218,7 @@ export const ArticleDetail = () => {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-medium text-muted uppercase tracking-widest ml-1">Instagram (опционално)</label>
+            <label className="text-[10px] font-medium text-muted uppercase tracking-widest ml-1">Instagram (ако искаш де)</label>
             <input
               type="text"
               placeholder="@username"
@@ -693,7 +693,7 @@ export const ArticleDetail = () => {
 
             {/* Article Voting */}
             <div className="mt-12 pt-8 border-t border-line flex items-center gap-6 no-print">
-              <span className="text-sm font-medium text-muted">Беше ли полезна тази статия?</span>
+              <span className="text-sm font-medium text-muted">Имаше ли файда?</span>
               <div className="flex items-center gap-4">
                 <button 
                   onClick={() => handleVote('like', article.id)}
@@ -727,7 +727,7 @@ export const ArticleDetail = () => {
           {/* Comments List */}
           {comments.length === 0 ? (
             <div className="text-center py-12 bg-surface rounded-3xl border border-line">
-              <p className="text-muted">Все още няма коментари. Бъди първият!</p>
+              <p className="text-muted">Представи си, че съм Ивайло от айде бг и те карам да драснеш долу в коментарите. Сега спри да си представяш - действай!</p>
             </div>
           ) : (
             renderComments()

@@ -7,6 +7,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 import { syncBrowserColor } from './lib/theme';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useGameStore } from './store/useGameStore';
+import { ChatWidget } from './components/ChatWidget';
 import { Navbar } from './components/Navbar';
 import { Home } from './pages/Home';
 import { Blog } from './pages/Blog';
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        <ChatWidget />
       </div>
     </Router>
   );

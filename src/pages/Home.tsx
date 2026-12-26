@@ -6,6 +6,7 @@ import { Article, fetchArticles } from '../lib/articles';
 import { ArticleCard } from '../components/ArticleCard';
 import { GameCard } from '../components/GameCard';
 import { games } from '../games';
+import { useChatStore } from '../store/useChatStore';
 import { DISCORD_URL } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 
@@ -38,6 +39,8 @@ export const Home = () => {
   const [latest, setLatest] = useState<Article[] | null>(null);
   const [useful, setUseful] = useState<Article[] | null>(null);
   const [showCanvas, setShowCanvas] = useState(false);
+  const chatEnabled = useChatStore((s) => s.enabled);
+  const openChat = useChatStore((s) => s.setOpen);
   const location = useLocation();
 
   useEffect(() => {
@@ -78,13 +81,16 @@ export const Home = () => {
             transition={{ duration: 0.7 }}
             className="max-w-3xl flex flex-col gap-6 md:gap-7"
           >
-            <span className="eyebrow">Личен сайт · Блог · Общност</span>
+            <span className="eyebrow">Моят онлайн гараж</span>
             <h1 className="font-display font-semibold text-[40px] sm:text-6xl lg:text-[64px] leading-[1.06] tracking-[-0.03em]">
-              Мястото, където идеите намират дом
+              Загубихте се в нета? Е, разходете се из сайта ми
             </h1>
             <p className="text-muted text-lg md:text-[19px] leading-relaxed max-w-xl">
-              Аз съм Ивайло. Пиша за технологии, преживявания и неща, които си струва да се споделят — и събирам хора в
-              Discord около тях.
+              Хейо, аз съм Иво. Пиша за актуални теми, сатира и хакове. Мога да си пиша и с вас! Потърси ме в{' '}
+              <Link to="/#contacts" className="pointer-events-auto text-ink underline underline-offset-4 hover:text-cyan">една от тези мрежи</Link>
+              {chatEnabled && (
+                <> или ми пиши <button onClick={() => openChat(true)} className="pointer-events-auto text-ink underline underline-offset-4 hover:text-cyan cursor-pointer">директно в чата</button></>
+              )}.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-1 pointer-events-auto">
               <Link to="/blog" className="inline-flex items-center justify-center gap-2.5 rounded-full bg-cyan text-night font-medium px-6 py-3.5 hover:brightness-110 transition">
@@ -97,14 +103,14 @@ export const Home = () => {
           </motion.div>
         </div>
 
-        <div className="hidden md:flex absolute bottom-6 left-10 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-faint pointer-events-none">
-          <MousePointer2 size={12} /> Движи мишката · клик привлича частиците
+        <div className="hidden md:flex absolute bottom-6 left-10 items-center gap-2 font-mono text-xs text-muted pointer-events-none">
+          <MousePointer2 size={12} /> Клика на мишката ИЗБУХВА, при втори клик ИЗБУХВАТ два клика
         </div>
       </section>
 
       {/* LATEST */}
       <section className="mx-auto max-w-7xl px-5 md:px-10 py-16 md:py-20">
-        <SectionHead eyebrow="01 — Блог" title="Последни статии" link={{ to: '/blog', label: 'Всички статии' }} />
+        <SectionHead eyebrow="Тефтера ми" title="Последни статии" link={{ to: '/blog', label: 'Всички статии' }} />
         {latest === null ? (
           <div className="grid md:grid-cols-3 gap-5">
             {[0, 1, 2].map((i) => <div key={i} className="card h-80 animate-pulse" />)}
@@ -123,7 +129,7 @@ export const Home = () => {
 
       {/* GAMES */}
       <section className="mx-auto max-w-7xl px-5 md:px-10 pb-16 md:pb-20">
-        <SectionHead eyebrow="02 — Игри" title="Почивка за пет минути" link={{ to: '/games', label: 'Всички игри' }} />
+        <SectionHead eyebrow="IvoStation" title="Поцъкай си нещичко :))" link={{ to: '/games', label: 'Всички игри' }} />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {games.map((game) => <GameCard key={game.id} game={game} />)}
         </div>
@@ -132,8 +138,8 @@ export const Home = () => {
       {/* USEFUL + CONTACTS */}
       <section className="mx-auto max-w-7xl px-5 md:px-10 pb-24 grid lg:grid-cols-2 gap-5">
         <div className="card rounded-3xl p-7 md:p-9 flex flex-col gap-5 min-w-0">
-          <span className="eyebrow">03 — Полезно</span>
-          <h2 className="font-display font-medium text-2xl tracking-tight">Инструменти и ресурси</h2>
+          <span className="eyebrow">Хакове</span>
+          <h2 className="font-display font-medium text-2xl tracking-tight">Малки неща, с които можеш да си помогнеш ;)</h2>
           <ul className="flex flex-col">
             {(useful ?? []).map((a) => (
               <li key={a.id}>
@@ -147,7 +153,7 @@ export const Home = () => {
               </li>
             ))}
             {useful !== null && useful.length === 0 && (
-              <li className="py-4 border-t border-line text-muted">Подбирам ресурси — скоро.</li>
+              <li className="py-4 border-t border-line text-muted">Още търся такива, бързата работа срам за майстора, нали знаеш.</li>
             )}
           </ul>
           <Link to="/useful" className="mt-auto inline-flex items-center gap-2 text-cyan font-medium">
@@ -156,7 +162,7 @@ export const Home = () => {
         </div>
 
         <div id="contacts" className="min-w-0 scroll-mt-24 rounded-3xl border border-line p-7 md:p-9 flex flex-col gap-4 bg-[linear-gradient(150deg,color-mix(in_oklab,var(--color-violet)_18%,var(--color-surface))_0%,var(--color-surface)_100%)]">
-          <span className="eyebrow">04 — Контакти</span>
+          <span className="eyebrow">Call me maybe</span>
           <h2 className="font-display font-medium text-2xl tracking-tight mb-1">Къде да ме намериш</h2>
           {contacts.map(({ name, desc, url, icon: Icon }) => (
             <a
