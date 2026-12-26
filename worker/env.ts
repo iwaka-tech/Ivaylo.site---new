@@ -16,4 +16,5 @@ export interface Env {
   CLOUDINARY_API_SECRET?: string;
   DISCORD_WEBHOOK_URL?: string;
   DISCORD_BOT_TOKEN?: string;
+  MCP_KEY?: string;
 }

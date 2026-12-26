@@ -4,7 +4,11 @@ import { SITE_URL } from '../site.config';
 import type { Env } from './env';
 import { GAME_IDS } from '../src/games/ids';
 import { MAX_CHAT_NAME, MAX_CHAT_TEXT } from '../src/lib/chat';
+import { addArticle, changeArticle, parseArticle } from './articles';
+import { signUpload } from './cloudinary';
+import { digest, hex } from './crypto';
 import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH } from './discord';
+import { answerMcp, MCP_PATH } from './mcp';
 import { renderPage } from './pages';
 import { getUsage } from './usage';
 
@@ -17,7 +21,6 @@ type Ctx = Context<App>;
 
 const DAY = 24 * 60 * 60;
 const SESSION_TTL = DAY;
-const UPLOAD_FOLDER = 'ivaylo_blog';
 
 const app = new Hono<App>();
 
@@ -55,11 +58,6 @@ const requireAdmin: MiddlewareHandler<App> = async (c, next) => {
   if (!(await isAdmin(c))) return c.json({ error: 'Unauthorized' }, 401);
   await next();
 };
-
-const hex = (bytes: ArrayBuffer | Uint8Array) =>
-  [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
-const digest = async (algorithm: 'SHA-1' | 'SHA-256', text: string) =>
-  hex(await crypto.subtle.digest(algorithm, new TextEncoder().encode(text)));
 
 const isValidComment = (content: unknown): content is string =>
   typeof content === 'string' && !!content.trim() && content.length <= 2000;
@@ -148,28 +146,11 @@ app.get('/api/usage', requireAdmin, async (c) => c.json(await getUsage(c.env)));
 // ---- Media ----
 // The browser uploads straight to Cloudinary with this signature, so big files never pass through the worker.
 app.post('/api/upload-signature', requireAdmin, async (c) => {
-  const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: secret } = c.env;
-  if (!cloudName || !apiKey || !secret) return c.json({ error: 'Качването на файлове не е настроено.' }, 503);
-  const timestamp = Math.floor(Date.now() / 1000);
-  const signature = await digest('SHA-1', `folder=${UPLOAD_FOLDER}&timestamp=${timestamp}${secret}`);
-  return c.json({ cloudName, apiKey, timestamp, folder: UPLOAD_FOLDER, signature });
+  const signed = await signUpload(c.env);
+  return signed ? c.json(signed) : c.json({ error: 'Качването на файлове не е настроено.' }, 503);
 });
 
 // ---- Articles ----
-const MEDIA_TYPES = ['image', 'audio', 'video'];
-
-/** Checks an article sent by the admin panel. Returns an error message or the clean values. */
-const parseArticle = (data: Record<string, any>) => {
-  const { title, content, category, tag, media_url, media_type } = data;
-  if (typeof title !== 'string' || !title.trim()) return 'Липсва заглавие.';
-  if (typeof content !== 'string') return 'Липсва съдържание.';
-  if (typeof category !== 'string' || !category) return 'Липсва категория.';
-  if (media_url != null && (typeof media_url !== 'string' || !media_url.startsWith('https://res.cloudinary.com/') || !MEDIA_TYPES.includes(media_type))) {
-    return 'Невалиден файл.';
-  }
-  return { title, content, category, tag: typeof tag === 'string' && tag ? tag : null, media_url: media_url ?? null, media_type: media_url ? media_type : null };
-};
-
 app.get('/api/articles', async (c) => {
   const category = c.req.query('category');
   const { results } = category
@@ -186,27 +167,21 @@ app.get('/api/articles/:id', async (c) => {
 app.post('/api/articles', requireAdmin, async (c) => {
   const a = parseArticle(await body(c));
   if (typeof a === 'string') return c.json({ error: a }, 400);
-  const id = crypto.randomUUID();
-  await c.env.DB.prepare('INSERT INTO articles (id, title, content, category, tag, media_url, media_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, a.title, a.content, a.category, a.tag, a.media_url, a.media_type).run();
-  return c.json({ success: true, id });
+  return c.json({ success: true, id: await addArticle(c.env, a) });
 });
 
 app.put('/api/articles/:id', requireAdmin, async (c) => {
   const a = parseArticle(await body(c));
   if (typeof a === 'string') return c.json({ error: a }, 400);
-  // Without a new file the current one stays
-  const { meta } = await c.env.DB.prepare(
-    `UPDATE articles SET title = ?1, content = ?2, category = ?3, tag = ?4,
-       media_type = CASE WHEN ?5 IS NULL THEN media_type ELSE ?6 END, media_url = COALESCE(?5, media_url) WHERE id = ?7`)
-    .bind(a.title, a.content, a.category, a.tag, a.media_url, a.media_type, c.req.param('id')).run();
-  return meta.changes ? c.json({ success: true }) : c.json({ error: 'Not found' }, 404);
+  return (await changeArticle(c.env, c.req.param('id'), a)) ? c.json({ success: true }) : c.json({ error: 'Not found' }, 404);
 });
 
 app.delete('/api/articles/:id', requireAdmin, async (c) => {
   await c.env.DB.prepare('DELETE FROM articles WHERE id = ?').bind(c.req.param('id')).run();
   return c.json({ success: true });
 });
+
+app.all(MCP_PATH, (c) => answerMcp(c.env, c.req.raw));
 
 // ---- Comments ----
 /** The visitor's comment token. Old cookies may hold the words "undefined" or "null". */

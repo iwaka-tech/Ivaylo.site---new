@@ -13,3 +13,6 @@ CLOUDINARY_API_SECRET=""
 DISCORD_WEBHOOK_URL=""
 # The token of a Discord bot, for answering from Discord
 DISCORD_BOT_TOKEN=""
+
+# At least 32 random characters. Whoever has it can publish articles through the MCP server
+MCP_KEY=""
