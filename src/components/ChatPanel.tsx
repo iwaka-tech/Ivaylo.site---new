@@ -10,6 +10,7 @@ export const ChatPanel = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState('');
+  const [test, setTest] = useState<{ busy?: boolean; ok?: boolean; text: string } | null>(null);
   const current = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -42,6 +43,16 @@ export const ChatPanel = () => {
     try { await request; await load(); } catch (e) { setError((e as Error).message); }
   };
 
+  const testDiscord = async () => {
+    setTest({ busy: true, text: 'Пращам…' });
+    try {
+      await chatRequest('/api/admin/discord-test', 'POST');
+      setTest({ ok: true, text: 'Discord прие пробното съобщение. Виж канала на webhook-а.' });
+    } catch (e) {
+      setTest({ text: e instanceof TypeError ? 'Няма връзка със сайта. Опитай пак.' : (e as Error).message });
+    }
+  };
+
   const remove = (id: string) => {
     if (!window.confirm('Да изтрия ли целия разговор?')) return;
     select(null);
@@ -70,9 +81,13 @@ export const ChatPanel = () => {
         <>
           <p className="text-sm text-gray-400 mt-1">
             Последните 7 дни: отваряния {chat.opens}, нови разговори {chat.started}, получени съобщения {chat.received}.
-            {chat.notifies ? ' Новите съобщения идват и в Discord.' : ' Известията в Discord не са настроени: липсва DISCORD_WEBHOOK_URL.'}
+            {chat.notifies ? ' Новите съобщения се пращат и в Discord.' : ' Известията в Discord не са настроени: липсва DISCORD_WEBHOOK_URL.'}
             {!chat.enabled && ' Докато е изключен, посетителите не го виждат.'}
           </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
+            <button onClick={testDiscord} disabled={test?.busy} className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-sm text-gray-300 disabled:opacity-50">Пробвай Discord</button>
+            <p role="status" className={`text-sm ${test?.ok ? 'text-green-400' : test?.busy ? 'text-gray-400' : 'text-red-400'}`}>{test?.text}</p>
+          </div>
           {chat.conversations.length > 0 && (
             <div className="grid md:grid-cols-[18rem_1fr] gap-4 mt-5">
               <ul className={`flex-col gap-1 max-h-[28rem] overflow-y-auto ${open ? 'hidden md:flex' : 'flex'}`}>

@@ -78,6 +78,7 @@ npx wrangler d1 execute ivaylog --remote --command "DELETE FROM settings WHERE k
 | `GET/POST` | `/api/chat` | A visitor's own conversation |
 | `GET/PUT` | `/api/admin/chat` | All conversations and the chat's switch (admin) |
 | `GET/POST/DELETE` | `/api/admin/chat/:id` | One conversation (admin) |
+| `POST` | `/api/admin/discord-test` | Sends a test message to Discord and says why it failed (admin) |
 | `GET` | `/api/live` | WebSocket for the live visitors |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/robots.txt`, `/sitemap.xml` | SEO |
