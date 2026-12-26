@@ -4,7 +4,7 @@ import { SITE_URL } from '../site.config';
 import type { Env } from './env';
 import { GAME_IDS } from '../src/games/ids';
 import { MAX_CHAT_NAME, MAX_CHAT_TEXT } from '../src/lib/chat';
-import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH, sendToDiscord } from './discord';
+import { answerDiscord, checkDiscord, hasBot, hasDiscord, INTERACTIONS_PATH } from './discord';
 import { getUsage } from './usage';
 
 export { ChatRoom } from './chat';
@@ -330,8 +330,7 @@ app.post('/api/chat', rateLimit('chat', 10, 60), rateLimit('chat-day', 200, DAY)
   const token = chatToken(c) ?? crypto.randomUUID();
   if (!(await chat(c).send(token, name?.trim() || null, text))) return c.json({ error: 'Чатът е изключен в момента.' }, 403);
   cookie(c, 'chat_token', token, 365 * DAY);
-  const sender = await chat(c).sender(token);
-  if (sender) c.executionCtx.waitUntil(sendToDiscord(c.env, sender.id, sender.name, text).then((error) => error && console.error(error)));
+  c.executionCtx.waitUntil(chat(c).notify(token, text));
   return c.json({ success: true });
 });
 
@@ -353,7 +352,7 @@ app.post('/api/admin/discord-test', requireAdmin, async (c) => {
   return c.json(await checkDiscord(c.env));
 });
 app.post(INTERACTIONS_PATH, async (c) => {
-  const answer = await answerDiscord(c.env, c.req.raw.headers, await c.req.text(), async (id, rawText) => {
+  const answer = await answerDiscord(c.env, c.req.raw.headers, await c.req.text(), async (id) => chat(c).threadOf(id), async (id, rawText) => {
     const text = chatText(rawText);
     if (!text) return 'Съобщението е празно.';
     return (await chat(c).reply(id, text)) ? null : 'Разговорът вече не съществува.';

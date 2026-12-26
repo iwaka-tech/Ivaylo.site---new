@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ChatMessage, ChatOverview, Conversation, VisitorChat } from '../src/lib/chat';
+import { sendToDiscord } from './discord';
 import type { Env } from './env';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +14,8 @@ const ADMIN = 'admin';
  */
 export class ChatRoom extends DurableObject<Env> {
   private sql: SqlStorage;
+  /** The last Discord message of each conversation that is still being sent */
+  private sending = new Map<string, Promise<void>>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -37,6 +40,9 @@ export class ChatRoom extends DurableObject<Env> {
       );
       CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation, id);
     `);
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('conversations') WHERE name = 'thread'").toArray().length) {
+      this.sql.exec('ALTER TABLE conversations ADD COLUMN thread TEXT');
+    }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
@@ -81,8 +87,25 @@ export class ChatRoom extends DurableObject<Env> {
     return true;
   }
 
-  sender(token: string): { id: string; name: string | null } | null {
-    return this.sql.exec<{ id: string; name: string | null }>('SELECT id, name FROM conversations WHERE token = ?', token).toArray()[0] ?? null;
+  /** Sends a visitor's message to Discord, one at a time per conversation, so that they stay in order and share one thread. */
+  async notify(token: string, text: string) {
+    const id = this.find(token)?.id;
+    if (!id) return;
+    const task = (this.sending.get(id) ?? Promise.resolve()).then(async () => {
+      const chat = this.sql.exec<{ id: string; name: string | null; thread: string | null }>('SELECT id, name, thread FROM conversations WHERE id = ?', id).toArray()[0];
+      if (!chat) return;
+      const error = await sendToDiscord(this.env, chat, text, (thread) => {
+        this.sql.exec('UPDATE conversations SET thread = ? WHERE id = ?', thread, id);
+      });
+      if (error) console.error(error);
+    }).catch((error) => console.error('Discord message failed', error));
+    this.sending.set(id, task);
+    await task;
+    if (this.sending.get(id) === task) this.sending.delete(id);
+  }
+
+  threadOf(id: string): string | null {
+    return this.sql.exec<{ thread: string | null }>('SELECT thread FROM conversations WHERE id = ?', id).toArray()[0]?.thread ?? null;
   }
 
   seen(token?: string) {
