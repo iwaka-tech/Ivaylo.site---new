@@ -8,10 +8,10 @@ export const DISCORD_URL = 'https://discord.gg/YGAWzngc';
 
 const navItems = [
   { to: '/', label: 'Начало', end: true },
-  { to: '/blog', label: 'Блог' },
-  { to: '/useful', label: 'Полезно' },
-  { to: '/games', label: 'Игри' },
-  { to: '/#contacts', label: 'Контакти' },
+  { to: '/blog', label: 'Тефтера ми' },
+  { to: '/useful', label: 'Хакове' },
+  { to: '/games', label: 'IvoStation' },
+  { to: '/#contacts', label: 'Call me maybe' },
 ];
 
 export const Navbar = () => {
@@ -42,7 +42,7 @@ export const Navbar = () => {
           <span className="font-display font-medium text-lg md:text-[22px] tracking-tight">{SITE_NAME}</span>
         </Link>
 
-        <div className="hidden md:flex ml-auto items-center gap-7 lg:gap-9">
+        <div className="hidden lg:flex ml-auto items-center gap-9">
           {navItems.map((item) =>
             item.to.includes('#') ? (
               <a key={item.to} href={item.to} className="text-[15px] font-medium text-muted hover:text-ink transition-colors">
@@ -64,10 +64,10 @@ export const Navbar = () => {
           </a>
         </div>
 
-        <div className="flex items-center gap-1 md:ml-3">
+        <div className="flex items-center gap-1 lg:ml-3">
           <ThemePicker />
           <button
-            className="md:hidden p-2 -mr-2 text-ink"
+            className="lg:hidden p-2 -mr-2 text-ink"
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? 'Затвори менюто' : 'Отвори менюто'}
             aria-expanded={open}
@@ -78,7 +78,7 @@ export const Navbar = () => {
       </nav>
 
       {open && (
-        <div className="md:hidden px-5 pb-6 flex flex-col gap-1">
+        <div className="lg:hidden px-5 md:px-10 pb-6 flex flex-col gap-1">
           {navItems.map((item) => (
             <Link key={item.to} to={item.to} className="py-3 text-lg font-medium text-ink border-b border-line">
               {item.label}

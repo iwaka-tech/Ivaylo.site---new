@@ -16,7 +16,7 @@ export const Games = () => {
   useEffect(() => {
     if (missing) return;
     const before = document.title;
-    document.title = `${game?.title ?? 'Игри'} | ${TAB_NAME}`;
+    document.title = `${game?.title ?? 'IvoStation'} | ${TAB_NAME}`;
     window.scrollTo(0, 0);
     return () => { document.title = before; };
   }, [game, missing]);
@@ -40,7 +40,7 @@ export const Games = () => {
         ) : (
           <>
             <header className="flex flex-col gap-5 mb-10 md:mb-12">
-              <span className="eyebrow">Игри</span>
+              <span className="eyebrow">IvoStation</span>
               <h1 className="font-display font-semibold text-4xl md:text-[64px] leading-[1.06] tracking-[-0.03em] max-w-4xl">Поцъкай си нещичко :))</h1>
               <p className="text-muted text-lg">Няколко мини-игри, направени за сайта, и още от iDev.Games и Lichess.</p>
             </header>

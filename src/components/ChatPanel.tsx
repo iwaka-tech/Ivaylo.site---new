@@ -70,6 +70,7 @@ export const ChatPanel = () => {
         <>
           <p className="text-sm text-gray-400 mt-1">
             Последните 7 дни: отваряния {chat.opens}, нови разговори {chat.started}, получени съобщения {chat.received}.
+            {chat.notifies ? ' Новите съобщения идват и в Discord.' : ' Известията в Discord не са настроени: липсва DISCORD_WEBHOOK_URL.'}
             {!chat.enabled && ' Докато е изключен, посетителите не го виждат.'}
           </p>
           {chat.conversations.length > 0 && (

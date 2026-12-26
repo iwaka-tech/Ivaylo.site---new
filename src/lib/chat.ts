@@ -29,6 +29,8 @@ export interface Conversation {
 /** For the admin panel. The numbers cover the last 7 days. */
 export interface ChatOverview {
   enabled: boolean;
+  /** Whether new messages are also sent to Discord */
+  notifies: boolean;
   opens: number;
   started: number;
   received: number;

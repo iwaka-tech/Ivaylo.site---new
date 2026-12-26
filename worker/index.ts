@@ -318,6 +318,25 @@ const chatText = (value: unknown) => {
 };
 const badChatText = (c: Ctx) => c.json({ error: `Съобщението трябва да е между 1 и ${MAX_CHAT_TEXT} знака.` }, 400);
 
+/** Tells the admin about a new message in their Discord channel. A failure must not stop the message itself. */
+const notifyDiscord = async (env: Env, name: string | null, text: string) => {
+  if (!env.DISCORD_WEBHOOK_URL) return;
+  try {
+    const res = await fetch(env.DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: `Ново съобщение в чата: ${SITE_URL}/admin`,
+        embeds: [{ author: { name: name || 'Гост' }, description: text }],
+        allowed_mentions: { parse: [] }, // a visitor can't ping the server
+      }),
+    });
+    if (!res.ok) console.error('Discord webhook answered', res.status);
+  } catch {
+    console.error('Discord webhook is not reachable'); // the error could hold the secret address
+  }
+};
+
 app.get('/api/chat', async (c) => c.json(await chat(c).visitor(chatToken(c))));
 
 app.post('/api/chat', rateLimit('chat', 10, 60), rateLimit('chat-day', 200, DAY), async (c) => {
@@ -329,6 +348,7 @@ app.post('/api/chat', rateLimit('chat', 10, 60), rateLimit('chat-day', 200, DAY)
   const token = chatToken(c) ?? crypto.randomUUID();
   if (!(await chat(c).send(token, name?.trim() || null, text))) return c.json({ error: 'Чатът е изключен в момента.' }, 403);
   cookie(c, 'chat_token', token, 365 * DAY);
+  c.executionCtx.waitUntil(notifyDiscord(c.env, await chat(c).nameOf(token), text));
   return c.json({ success: true });
 });
 
@@ -345,7 +365,7 @@ app.post('/api/chat/opened', rateLimit('chat-opened', 10, 60), async (c) => {
 app.get('/api/chat/live', requireSocket, (c) =>
   chat(c).fetch(new Request(`https://chat/?token=${encodeURIComponent(chatToken(c) ?? '')}`, c.req.raw)));
 
-app.get('/api/admin/chat', requireAdmin, async (c) => c.json(await chat(c).overview()));
+app.get('/api/admin/chat', requireAdmin, async (c) => c.json({ ...(await chat(c).overview()), notifies: !!c.env.DISCORD_WEBHOOK_URL }));
 app.put('/api/admin/chat', requireAdmin, async (c) => {
   const { enabled } = await body(c);
   if (typeof enabled !== 'boolean') return c.json({ error: 'Invalid value' }, 400);

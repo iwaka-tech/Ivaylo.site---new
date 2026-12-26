@@ -4,7 +4,7 @@ import { ArticleListPage } from '../components/ArticleListPage';
 export const Blog = () => (
   <ArticleListPage
     category="blog"
-    eyebrow="Блог"
+    eyebrow="Тефтера ми"
     title="Охооо"
     tags={['Преживявания', 'Мнения', 'Творби', 'Други']}
     emptyText="Все още няма статии тук."

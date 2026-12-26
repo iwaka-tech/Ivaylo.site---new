@@ -40,9 +40,9 @@ export class ChatRoom extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
-  /** Off until the admin turns it on, so nobody writes to a chat that is not being read. */
+  /** On until the admin turns it off. */
   private enabled(): boolean {
-    return this.sql.exec<{ value: number }>("SELECT value FROM settings WHERE key = 'enabled'").toArray()[0]?.value === 1;
+    return this.sql.exec<{ value: number }>("SELECT value FROM settings WHERE key = 'enabled'").toArray()[0]?.value !== 0;
   }
 
   private find(token: string | undefined) {
@@ -81,6 +81,10 @@ export class ChatRoom extends DurableObject<Env> {
     return true;
   }
 
+  nameOf(token: string): string | null {
+    return this.sql.exec<{ name: string | null }>('SELECT name FROM conversations WHERE token = ?', token).toArray()[0]?.name ?? null;
+  }
+
   seen(token?: string) {
     if (token) this.sql.exec('UPDATE conversations SET unread_visitor = 0 WHERE token = ?', token);
   }
@@ -92,7 +96,7 @@ export class ChatRoom extends DurableObject<Env> {
   }
 
   // ---- Admin ----
-  overview(): ChatOverview {
+  overview(): Omit<ChatOverview, 'notifies'> {
     const since = Date.now() - 7 * DAY_MS;
     const number = (query: string, value: number) => this.sql.exec<{ n: number }>(query, value).one().n;
     return {

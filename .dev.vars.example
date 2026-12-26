@@ -8,3 +8,6 @@ ADMIN_PASSWORD=""
 CLOUDINARY_CLOUD_NAME=""
 CLOUDINARY_API_KEY=""
 CLOUDINARY_API_SECRET=""
+
+# A webhook of a private Discord channel, for new chat messages
+DISCORD_WEBHOOK_URL=""
