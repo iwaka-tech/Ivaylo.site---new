@@ -1,4 +1,4 @@
-import { SITE_URL } from '../site.config';
+import { SITE_NAME, SITE_URL, TAB_NAME } from '../site.config';
 import { articleTitle, cleanPath, NOT_FOUND, pageMeta } from '../src/lib/meta';
 import type { Env } from './env';
 
@@ -88,6 +88,16 @@ function articleHead(article: Article): Head {
   };
 }
 
+/** Tells Google the site's name. Without it Google may show the name of the domain above, "Cloudflare". */
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: TAB_NAME,
+  alternateName: [SITE_NAME, new URL(SITE_URL).host],
+  url: `${SITE_URL}/`,
+  inLanguage: 'bg',
+};
+
 const missing: Head = { status: 404, ...NOT_FOUND };
 
 async function headFor(env: Env, pathname: string): Promise<Head> {
@@ -96,7 +106,7 @@ async function headFor(env: Env, pathname: string): Promise<Head> {
   if (meta) {
     if (path === '/login' || path === '/admin') return { status: 200, ...meta };
     // The home page keeps its own sharing texts from index.html
-    return { status: 200, ...meta, url: SITE_URL + path, share: path === '/' ? undefined : meta };
+    return { status: 200, ...meta, url: SITE_URL + path, share: path === '/' ? undefined : meta, data: path === '/' ? website : undefined };
   }
   const id = /^\/article\/([^/]+)$/.exec(path)?.[1];
   if (!id) return missing;
