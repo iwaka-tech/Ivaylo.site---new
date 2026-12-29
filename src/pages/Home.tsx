@@ -75,7 +75,9 @@ export const Home = () => {
         </div>
 
         <div className="relative mx-auto max-w-7xl w-full px-5 md:px-10 pt-28 pb-20 pointer-events-none">
+          {/* data-nosnippet: Google shows the page's description instead of this text */}
           <motion.div
+            data-nosnippet=""
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
